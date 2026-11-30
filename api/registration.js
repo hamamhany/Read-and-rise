@@ -14,6 +14,7 @@
 // ============================================================
 import admin from 'firebase-admin';
 import crypto from 'crypto';
+import { sendPush } from '../lib/push.js';
 
 if (!admin.apps.length) {
   try {
@@ -212,6 +213,31 @@ const publicReq = (id, r, withContact) => ({
   } : {})
 });
 
+
+// إشعار المشرفين (حسب الجنس) بوصول طلب جديد — بدون أي بيانات شخصية، مع منع الإزعاج (مرة كل 5 دقائق لكل فئة)
+const notifySupervisorsOfNewRequest = async (db, supervisorGender) => {
+  try {
+    const key = supervisorGender === 'أنثى' ? 'femaleAt' : 'maleAt';
+    const ref = db.collection('settings').doc('regPushThrottle');
+    const allowed = await db.runTransaction(async (tx) => {
+      const s = await tx.get(ref);
+      const last = s.exists ? (s.data()[key] || 0) : 0;
+      if (Date.now() - last < 5 * 60 * 1000) return false;
+      tx.set(ref, { [key]: Date.now() }, { merge: true });
+      return true;
+    });
+    if (!allowed) return;
+    await sendPush(db, { audience: 'supervisors', gender: supervisorGender }, {
+      title: 'طلب تسجيل جديد',
+      body: 'يوجد طلب تسجيل جديد بانتظار الاستلام',
+      type: 'registration_new',
+      url: '/'
+    });
+  } catch (e) {
+    console.warn('notifySupervisors failed:', e.message);
+  }
+};
+
 // ============================================================
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -351,6 +377,7 @@ export default async function handler(req, res) {
         messageSentAt: null, suspendedAt: null,
         createdAt: FV.serverTimestamp()
       });
+      await notifySupervisorsOfNewRequest(db, route.supervisorGender);
       return res.status(200).json({ ok: true, requestNumber });
     }
 

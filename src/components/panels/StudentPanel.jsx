@@ -159,8 +159,8 @@ const StudentPanel = ({ user, onLogout }) => {
       const unsub = onMessage(messaging, (payload) => {
         toast.custom(() => (
           <div className="bg-white dark:bg-gray-800 text-slate-900 dark:text-white p-4 rounded-xl border border-purple-300 dark:border-purple-500 shadow-xl max-w-sm mx-auto">
-            <strong className="block text-lg">{payload.notification?.title}</strong>
-            <p className="text-sm text-slate-700 dark:text-gray-200">{payload.notification?.body}</p>
+            <strong className="block text-lg">{payload.notification?.title || payload.data?.title}</strong>
+            <p className="text-sm text-slate-700 dark:text-gray-200">{payload.notification?.body || payload.data?.body}</p>
           </div>
         ), { duration: 5000 });
       });

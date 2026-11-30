@@ -344,8 +344,8 @@ const SystemManagerPanel = ({ user, onLogout }) => {
     const unsub = setupOnMessageListener((payload) => {
       toast.custom(() => (
         <div className="bg-white dark:bg-gray-800 text-slate-900 dark:text-white p-4 rounded-xl border border-amber-500 shadow-xl max-w-sm mx-auto">
-          <strong className="block text-lg">{payload.notification?.title}</strong>
-          <p className="text-sm text-slate-600 dark:text-gray-200">{payload.notification?.body}</p>
+          <strong className="block text-lg">{payload.notification?.title || payload.data?.title}</strong>
+          <p className="text-sm text-slate-600 dark:text-gray-200">{payload.notification?.body || payload.data?.body}</p>
         </div>
       ), { duration: 5000 });
     });

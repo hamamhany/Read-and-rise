@@ -10,20 +10,26 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon-192x192.png', 'icons/icon-512x512.png'],
       manifest: {
-        name: 'Read and Rise',
-        short_name: 'ReadRise',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        id: '/',
+        name: 'منصة أقرأ وارتق',
+        short_name: 'أقرأ وارتق',
+        description: 'منصة أقرأ وارتق التعليمية',
+        lang: 'ar',
+        dir: 'rtl',
+        start_url: '/',
+        scope: '/',
+        theme_color: '#7c3aed',
+        background_color: '#0f172a',
         display: 'standalone',
         icons: [
           {
-            src: 'icons/icon-192x192.png',
+            src: '/icons/icon-192x192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any'
           },
           {
-            src: 'icons/icon-512x512.png',
+            src: '/icons/icon-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any'

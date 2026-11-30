@@ -1,25 +1,32 @@
 import { db } from '../firebase';
 import { collection, doc, setDoc, getDocs, query, where, serverTimestamp } from 'firebase/firestore';
+import { sendPush } from './sendPush';
 
 export const sendNotificationToStudents = async (classIds, title, body, type, relatedId = null) => {
   if (!classIds || classIds.length === 0) return;
   try {
-    const q = query(collection(db, 'profiles'), where('role', '==', 'student'));
-    const snapshot = await getDocs(q);
-    const students = snapshot.docs.filter(doc => {
-      const data = doc.data();
-      return (data.classIds || []).some(id => classIds.includes(id));
-    });
+    // ✅ نجلب طلاب هذه الشعب فقط (بدل قراءة كل الطلاب)
+    const seen = new Set();
+    const students = [];
+    for (let i = 0; i < classIds.length; i += 30) {
+      const part = classIds.slice(i, i + 30);
+      const snap = await getDocs(query(collection(db, 'profiles'), where('classIds', 'array-contains-any', part)));
+      snap.docs.forEach(d => {
+        if (seen.has(d.id)) return;
+        seen.add(d.id);
+        if (d.data().role === 'student') students.push(d);
+      });
+    }
 
     for (const studentDoc of students) {
-      const studentId = studentDoc.id;
       const notification = {
         title, body, type, relatedId,
         createdAt: serverTimestamp(),
         read: false, readAt: null
       };
-      await setDoc(doc(collection(db, 'notifications', studentId, 'userNotifications')), notification);
+      await setDoc(doc(collection(db, 'notifications', studentDoc.id, 'userNotifications')), notification);
     }
+    sendPush({ classIds }, { title, body, type });
   } catch (err) {
     console.error('Error sending notifications:', err);
   }
@@ -38,6 +45,7 @@ export const sendNotificationToAllStudents = async (title, body, type, relatedId
       };
       await setDoc(doc(collection(db, 'notifications', studentId, 'userNotifications')), notification);
     }
+    sendPush({ audience: 'students' }, { title, body, type });
   } catch (err) {
     console.error('Error sending notification to all:', err);
   }
@@ -52,6 +60,7 @@ export const sendNotificationToTeacher = async (teacherId, title, body, type, re
       read: false, readAt: null
     };
     await setDoc(doc(collection(db, 'notifications', teacherId, 'userNotifications')), notification);
+    sendPush({ userIds: [teacherId] }, { title, body, type });
   } catch (err) {
     console.error('Error sending notification to teacher:', err);
   }
@@ -82,6 +91,7 @@ export const sendExamCorrectionNotification = async (studentId, examTitle, newSc
       read: false, readAt: null
     };
     await setDoc(doc(collection(db, 'notifications', studentId, 'userNotifications')), notification);
+    sendPush({ userIds: [studentId] }, { title: notification.title, body, type: 'exam_correction' });
   } catch (err) {
     console.error('Error sending exam correction notification:', err);
   }
@@ -136,6 +146,7 @@ export const sendNotificationToAllTeachers = async (title, body, type, relatedId
         createdAt: serverTimestamp(), read: false, readAt: null
       });
     }
+    sendPush({ audience: 'teachers' }, { title, body, type });
   } catch (err) {
     console.error('Error sending to all teachers:', err);
   }
@@ -152,6 +163,7 @@ export const sendNotificationToAllSupervisors = async (title, body, type, relate
         createdAt: serverTimestamp(), read: false, readAt: null
       });
     }
+    sendPush({ audience: 'supervisors' }, { title, body, type });
   } catch (err) {
     console.error('Error sending to all supervisors:', err);
   }
@@ -169,6 +181,7 @@ export const sendNotificationToAllUsers = async (title, body, type, relatedId = 
         createdAt: serverTimestamp(), read: false, readAt: null
       });
     }
+    sendPush({ audience: 'all' }, { title, body, type });
   } catch (err) {
     console.error('Error sending to all users:', err);
   }
@@ -184,6 +197,7 @@ export const notifySystemManagers = async (title, body, type, relatedId = null) 
         createdAt: serverTimestamp(), read: false, readAt: null
       });
     }
+    if (managerIds.length) sendPush({ userIds: managerIds }, { title, body, type });
     return managerIds.length;
   } catch (err) {
     console.error('notifySystemManagers failed:', err);

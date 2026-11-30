@@ -1,8 +1,10 @@
 {
-  "name": "المنصة الإلكترونية - اقرآ وارتق",
-  "short_name": "اقرآ وارتق",
-  "description": "منصة تعليمية لمادة تطوير البرمجيات",
+  "id": "/",
+  "name": "منصة أقرأ وارتق",
+  "short_name": "أقرأ وارتق",
+  "description": "منصة أقرأ وارتق التعليمية",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#7c3aed",
