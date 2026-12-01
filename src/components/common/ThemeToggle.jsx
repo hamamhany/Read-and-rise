@@ -51,7 +51,7 @@ export default function ThemeToggle() {
 
   const isLight = theme === 'light';
 
-  // ✨ تبديل الثيم بانتقال دائري يتوسع من مكان الزر (إن كان المتصفح يدعمه)
+  // تبديل الثيم بانتقال دائري يتوسع من مكان الزر (إن كان المتصفح يدعمه)
   const handleToggle = () => {
     const next = isLight ? 'dark' : 'light';
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -95,7 +95,7 @@ export default function ThemeToggle() {
     <button
       ref={btnRef}
       onClick={handleToggle}
-      title={isLight ? 'الوضع الليلي 🌙' : 'ثيم الشمس ☀️'}
+      title={isLight ? 'الوضع الليلي' : 'الوضع النهاري'}
       aria-label="تبديل الثيم"
       className="theme-toggle-btn fixed bottom-5 left-5 z-[9999] w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 hover:scale-110 active:scale-95"
       style={{

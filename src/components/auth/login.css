@@ -1,0 +1,1133 @@
+/* =========================================================
+   login.css — تنسيق شاشة تسجيل الدخول (مستقل بالكامل)
+   - كل الأصناف تبدأ بـ lg- حتى لا تتداخل مع بقية النظام
+   - يدعم الوضع الداكن والفاتح تلقائياً (من html.theme-light)
+   - يدعم الكمبيوتر والآيباد والهاتف
+   ========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap');
+
+/* ---------------------------------------------------------
+   الألوان (الوضع الداكن هو الأساس)
+   --------------------------------------------------------- */
+.lg-root {
+  --lg-bg: #0a1224;
+  --lg-surface: #0c162b;
+  --lg-surface-2: #111d38;
+  --lg-ink: #eef3fc;
+  --lg-muted: #9aa9c6;
+  --lg-line: rgba(148, 163, 200, 0.22);
+  --lg-line-strong: rgba(148, 163, 200, 0.36);
+  --lg-field: rgba(255, 255, 255, 0.045);
+  --lg-field-solid: #131f3a;
+  --lg-accent: #f0c65c;
+  --lg-ring: rgba(240, 198, 92, 0.24);
+  --lg-link: #f0c65c;
+  --lg-btn-from: #f6d983;
+  --lg-btn-to: #e8b543;
+  --lg-btn-ink: #1b1405;
+  --lg-btn-glow: rgba(240, 198, 92, 0.32);
+  --lg-danger-ink: #ffb9b9;
+  --lg-danger-bg: rgba(255, 99, 99, 0.1);
+  --lg-danger-line: rgba(255, 110, 110, 0.38);
+  --lg-warn-ink: #f2d98f;
+  --lg-warn-bg: rgba(240, 198, 92, 0.09);
+  --lg-warn-line: rgba(240, 198, 92, 0.3);
+  --lg-ok: #5fd3a3;
+  --lg-overlay: rgba(4, 8, 18, 0.74);
+  --lg-chip: rgba(255, 255, 255, 0.07);
+  --lg-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.7);
+}
+
+html.theme-light .lg-root {
+  --lg-bg: #f5f3ec;
+  --lg-surface: #fbfaf6;
+  --lg-surface-2: #ffffff;
+  --lg-ink: #14213d;
+  --lg-muted: #5b667f;
+  --lg-line: #dcd9cd;
+  --lg-line-strong: #c4c0b0;
+  --lg-field: #ffffff;
+  --lg-field-solid: #ffffff;
+  --lg-accent: #1f3a7a;
+  --lg-ring: rgba(31, 58, 122, 0.18);
+  --lg-link: #1f3a7a;
+  --lg-btn-from: #2a4a96;
+  --lg-btn-to: #15296a;
+  --lg-btn-ink: #ffffff;
+  --lg-btn-glow: rgba(21, 41, 106, 0.32);
+  --lg-danger-ink: #a4201a;
+  --lg-danger-bg: #fdecea;
+  --lg-danger-line: #f1b7b1;
+  --lg-warn-ink: #6f5006;
+  --lg-warn-bg: #fff6dc;
+  --lg-warn-line: #ecd08a;
+  --lg-ok: #14805a;
+  --lg-overlay: rgba(20, 33, 61, 0.42);
+  --lg-chip: rgba(20, 33, 61, 0.06);
+  --lg-shadow: 0 30px 70px -34px rgba(20, 33, 61, 0.35);
+}
+
+/* إخفاء طبقات المؤثرات العامة (البقع الملونة والتوهج) خلف شاشة الدخول فقط */
+html:has(.lg-root) .fx-bg,
+html:has(.lg-root) .fx-cursor-glow {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------
+   الهيكل العام
+   --------------------------------------------------------- */
+.lg-root {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--lg-bg);
+  color: var(--lg-ink);
+  font-family: 'Cairo', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.lg-root *,
+.lg-root *::before,
+.lg-root *::after {
+  box-sizing: border-box;
+}
+
+@media (min-width: 960px) {
+  .lg-root {
+    grid-template-columns: minmax(440px, 0.92fr) minmax(0, 1.08fr);
+  }
+}
+
+/* ---------------------------------------------------------
+   لوحة النموذج
+   --------------------------------------------------------- */
+.lg-form-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(28px, env(safe-area-inset-top, 0px)) clamp(20px, 5vw, 64px)
+    max(104px, calc(env(safe-area-inset-bottom, 0px) + 96px));
+  background: var(--lg-surface);
+}
+
+.lg-form-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 320px at 100% 0%, rgba(240, 198, 92, 0.09), transparent 70%),
+    radial-gradient(480px 300px at 0% 100%, rgba(80, 120, 220, 0.08), transparent 70%);
+}
+
+html.theme-light .lg-form-panel::before {
+  background:
+    radial-gradient(520px 320px at 100% 0%, rgba(232, 181, 67, 0.16), transparent 70%),
+    radial-gradient(480px 300px at 0% 100%, rgba(31, 58, 122, 0.07), transparent 70%);
+}
+
+@media (min-width: 960px) {
+  .lg-form-panel {
+    padding-bottom: max(40px, env(safe-area-inset-bottom, 0px));
+    box-shadow: 1px 0 0 var(--lg-line);
+  }
+}
+
+.lg-form-wrap {
+  width: 100%;
+  max-width: 410px;
+  margin-inline: auto;
+}
+
+/* ---------------------------------------------------------
+   الشعار في الجوال والآيباد (قبل ظهور اللوحة الجانبية)
+   --------------------------------------------------------- */
+.lg-mobile-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+@media (min-width: 960px) {
+  .lg-mobile-brand {
+    display: none;
+  }
+}
+
+.lg-logo-chip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: var(--lg-chip);
+  border: 1px solid var(--lg-line);
+}
+
+.lg-logo-chip img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.lg-wordmark {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.lg-wordmark b {
+  font-family: 'Aref Ruqaa', 'Cairo', serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--lg-ink);
+}
+
+.lg-wordmark span {
+  font-size: 0.78rem;
+  color: var(--lg-muted);
+}
+
+/* ---------------------------------------------------------
+   العنوان
+   --------------------------------------------------------- */
+.lg-head {
+  margin-bottom: 26px;
+}
+
+.lg-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.7rem, 3.2vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--lg-ink);
+}
+
+.lg-sub {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.8;
+  color: var(--lg-muted);
+}
+
+/* ---------------------------------------------------------
+   حركة الدخول المتتابعة
+   --------------------------------------------------------- */
+@keyframes lgIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+.lg-in {
+  animation: lgIn 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 60ms);
+}
+
+/* ---------------------------------------------------------
+   الحقول
+   --------------------------------------------------------- */
+.lg-fields {
+  display: grid;
+  gap: 14px;
+}
+
+@keyframes lgShake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-9px); }
+  36% { transform: translateX(8px); }
+  54% { transform: translateX(-6px); }
+  72% { transform: translateX(4px); }
+}
+
+.lg-shake {
+  animation: lgShake 0.46s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.lg-field {
+  position: relative;
+}
+
+.lg-field-ico {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  color: var(--lg-muted);
+  font-size: 19px;
+  pointer-events: none;
+  transition: color 0.2s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lg-field:focus-within .lg-field-ico {
+  color: var(--lg-accent);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.lg-root input.lg-input {
+  display: block;
+  width: 100%;
+  height: 58px;
+  min-height: 58px;
+  padding: 22px 48px 6px 48px;
+  margin: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--lg-ink) !important;
+  background: var(--lg-field) !important;
+  border: 1.5px solid var(--lg-line-strong) !important;
+  border-radius: 15px;
+  outline: none;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease;
+}
+
+.lg-root input.lg-input[dir='ltr'] {
+  text-align: right;
+}
+
+.lg-root .lg-field--noico input.lg-input {
+  padding-right: 16px;
+}
+
+.lg-root .lg-field--plain input.lg-input {
+  padding-left: 16px;
+}
+
+.lg-root input.lg-input:hover {
+  border-color: var(--lg-muted) !important;
+}
+
+.lg-root input.lg-input:focus,
+.lg-root input.lg-input:focus-visible {
+  border-color: var(--lg-accent) !important;
+  box-shadow: 0 0 0 4px var(--lg-ring) !important;
+  outline: none;
+}
+
+.lg-root input.lg-input::placeholder {
+  color: transparent !important;
+}
+
+.lg-root input.lg-input:-webkit-autofill,
+.lg-root input.lg-input:-webkit-autofill:hover,
+.lg-root input.lg-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--lg-ink);
+  -webkit-box-shadow: 0 0 0 100px var(--lg-field-solid) inset;
+  caret-color: var(--lg-ink);
+  transition: background-color 9999s ease-out;
+}
+
+.lg-label {
+  position: absolute;
+  right: 48px;
+  top: 50%;
+  max-width: calc(100% - 96px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.97rem;
+  font-weight: 600;
+  color: var(--lg-muted);
+  transform: translateY(-50%);
+  transform-origin: right center;
+  pointer-events: none;
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.2s ease;
+}
+
+.lg-field--noico .lg-label {
+  right: 16px;
+  max-width: calc(100% - 32px);
+}
+
+.lg-field--plain .lg-label {
+  max-width: calc(100% - 64px);
+}
+
+.lg-input:focus ~ .lg-label,
+.lg-input:not(:placeholder-shown) ~ .lg-label,
+.lg-input:-webkit-autofill ~ .lg-label {
+  transform: translateY(calc(-50% - 15px)) scale(0.8);
+}
+
+.lg-input:focus ~ .lg-label {
+  color: var(--lg-accent);
+}
+
+.lg-trail {
+  position: absolute;
+  left: 7px;
+  top: 7px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--lg-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  font-size: 20px;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.lg-trail:hover {
+  color: var(--lg-ink);
+  background: var(--lg-chip);
+}
+
+.lg-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 2px 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--lg-warn-ink);
+}
+
+.lg-hint .lg-ico {
+  font-size: 16px;
+}
+
+/* ---------------------------------------------------------
+   رسائل الخطأ والتنبيه
+   --------------------------------------------------------- */
+@keyframes lgAlertIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.lg-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--lg-danger-ink);
+  background: var(--lg-danger-bg);
+  border: 1px solid var(--lg-danger-line);
+  border-radius: 14px;
+  white-space: pre-line;
+  animation: lgAlertIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.lg-alert .lg-ico {
+  flex: none;
+  margin-top: 3px;
+  font-size: 18px;
+}
+
+.lg-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: var(--lg-warn-ink);
+  background: var(--lg-warn-bg);
+  border: 1px solid var(--lg-warn-line);
+  border-radius: 14px;
+}
+
+.lg-notice .lg-ico {
+  flex: none;
+  margin-top: 3px;
+  font-size: 18px;
+}
+
+.lg-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+/* ---------------------------------------------------------
+   الأزرار
+   --------------------------------------------------------- */
+@keyframes lgSpin {
+  to { transform: rotate(360deg); }
+}
+
+.lg-spin {
+  animation: lgSpin 0.9s linear infinite;
+}
+
+.lg-root .lg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 22px;
+  margin: 0;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  border: 0;
+  border-radius: 15px;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s ease, box-shadow 0.25s ease, background-color 0.2s ease,
+    border-color 0.2s ease, color 0.2s ease;
+}
+
+.lg-root .lg-btn .lg-ico {
+  font-size: 20px;
+}
+
+.lg-root .lg-btn-primary {
+  color: var(--lg-btn-ink);
+  background: linear-gradient(180deg, var(--lg-btn-from), var(--lg-btn-to));
+  box-shadow: 0 12px 28px -12px var(--lg-btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* لمعة تمر فوق الزر عند المرور */
+.lg-root .lg-btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  transform: translateX(-170%) skewX(-20deg);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+#root .lg-root button.lg-btn:hover:not(:disabled) {
+  filter: none;
+  transform: translateY(-2px);
+}
+
+#root .lg-root button.lg-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 18px 34px -12px var(--lg-btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+#root .lg-root button.lg-btn-primary:hover:not(:disabled)::after {
+  transform: translateX(330%) skewX(-20deg);
+}
+
+#root .lg-root button.lg-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+.lg-root .lg-btn-primary .lg-arrow {
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+#root .lg-root button.lg-btn-primary:hover:not(:disabled) .lg-arrow {
+  transform: translateX(-4px);
+}
+
+.lg-root .lg-btn:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.lg-root .lg-btn-ghost {
+  min-height: 52px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--lg-ink);
+  background: transparent;
+  border: 1.5px solid var(--lg-line-strong);
+}
+
+#root .lg-root button.lg-btn-ghost:hover:not(:disabled) {
+  background: var(--lg-chip);
+  border-color: var(--lg-accent);
+  box-shadow: none !important;
+}
+
+.lg-root .lg-btn-quiet {
+  min-height: 50px;
+  font-size: 0.97rem;
+  font-weight: 700;
+  color: var(--lg-ink);
+  background: var(--lg-chip);
+}
+
+.lg-root .lg-btn-whatsapp {
+  color: #fff;
+  background: linear-gradient(180deg, #25b861, #1a9a4e);
+  box-shadow: 0 12px 26px -14px rgba(26, 154, 78, 0.7);
+}
+
+.lg-root .lg-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 4px;
+  margin: 0;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--lg-link);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 100% 100%;
+  background-size: 0% 1.5px;
+  transition: background-size 0.3s ease, opacity 0.2s ease;
+}
+
+.lg-root .lg-link:hover {
+  background-size: 100% 1.5px;
+}
+
+.lg-link .lg-ico {
+  font-size: 17px;
+}
+
+.lg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lg-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0 18px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--lg-muted);
+}
+
+.lg-divider::before,
+.lg-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--lg-line);
+}
+
+/* حلقة تركيز بلون الهوية للوحة المفاتيح */
+#root .lg-root :is(button, a):focus-visible {
+  outline: 2px solid var(--lg-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------
+   التذييل
+   --------------------------------------------------------- */
+.lg-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 34px;
+  padding-top: 20px;
+  border-top: 1px solid var(--lg-line);
+  text-align: center;
+}
+
+.lg-copy {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.8;
+  color: var(--lg-muted);
+}
+
+/* ---------------------------------------------------------
+   اللوحة الجانبية (الكمبيوتر والآيباد الأفقي)
+   --------------------------------------------------------- */
+.lg-brand {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(36px, 4.5vw, 72px);
+  overflow: hidden;
+  color: #f1f5fd;
+  background:
+    radial-gradient(900px 600px at 15% 0%, rgba(240, 198, 92, 0.1), transparent 60%),
+    linear-gradient(160deg, #0f1c3d 0%, #0a1330 55%, #070d22 100%);
+}
+
+@media (min-width: 960px) {
+  .lg-brand {
+    display: flex;
+  }
+}
+
+/* نقاط خلفية دقيقة */
+.lg-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1.4px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 78%);
+  pointer-events: none;
+}
+
+/* بقعة ضوء تتبع المؤشر */
+.lg-spot {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    460px circle at var(--mx, 70%) var(--my, 25%),
+    rgba(240, 198, 92, 0.16),
+    transparent 62%
+  );
+  pointer-events: none;
+  transition: background 0.2s ease-out;
+}
+
+.lg-brand-top,
+.lg-brand-mid,
+.lg-brand-art {
+  position: relative;
+  z-index: 1;
+}
+
+.lg-brand-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lg-brand .lg-logo-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.lg-brand-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #c4cfe6;
+  letter-spacing: 0.02em;
+}
+
+.lg-brand-title {
+  margin: 0 0 16px;
+  font-family: 'Aref Ruqaa', 'Cairo', serif;
+  font-size: clamp(3rem, 5.6vw, 5.2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: #f6d983;
+  text-shadow: 0 8px 40px rgba(240, 198, 92, 0.25);
+}
+
+.lg-brand-lead {
+  max-width: 30rem;
+  margin: 0 0 30px;
+  font-size: 1.08rem;
+  line-height: 2;
+  color: #b4c1dc;
+}
+
+.lg-feats {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lg-feat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.lg-feat-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 21px;
+  color: #f6d983;
+  background: rgba(240, 198, 92, 0.1);
+  border: 1px solid rgba(240, 198, 92, 0.26);
+  border-radius: 14px;
+}
+
+.lg-feat b {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #eef3fc;
+}
+
+.lg-feat span {
+  display: block;
+  font-size: 0.86rem;
+  color: #93a3c4;
+}
+
+/* رسمة الدرج الصاعد */
+.lg-brand-art {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: -8px;
+  pointer-events: none;
+}
+
+.lg-art {
+  width: min(100%, 520px);
+  height: auto;
+  overflow: visible;
+  transform: translate3d(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -9px), 0);
+  transition: transform 0.35s ease-out;
+}
+
+.lg-art .lg-step {
+  fill: none;
+  stroke: #f0c65c;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: lgDraw 2.2s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+  animation-delay: var(--d, 0.4s);
+}
+
+@keyframes lgDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+.lg-art .lg-star {
+  fill: #f6d983;
+  opacity: 0;
+  animation: lgFade 0.8s ease 2.2s forwards;
+}
+
+.lg-art .lg-star-ring {
+  fill: none;
+  stroke: #f0c65c;
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lgFade 0.6s ease 2.3s forwards, lgPulse 3.2s ease-out 3s infinite;
+}
+
+@keyframes lgFade {
+  to { opacity: 1; }
+}
+
+@keyframes lgPulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* ---------------------------------------------------------
+   النوافذ المنبثقة
+   --------------------------------------------------------- */
+.lg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--lg-overlay);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.lg-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px;
+  color: var(--lg-ink);
+  background: var(--lg-surface-2);
+  border: 1px solid var(--lg-line);
+  border-radius: 24px;
+  box-shadow: var(--lg-shadow);
+  outline: none;
+}
+
+.lg-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.lg-dialog-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  font-size: 22px;
+  color: var(--lg-accent);
+  background: var(--lg-chip);
+  border: 1px solid var(--lg-line);
+  border-radius: 15px;
+}
+
+.lg-dialog-title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.lg-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--lg-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.lg-close:hover {
+  color: var(--lg-ink);
+  background: var(--lg-chip);
+}
+
+.lg-dialog-text {
+  margin: 0 0 16px;
+  font-size: 0.93rem;
+  line-height: 1.9;
+  color: var(--lg-muted);
+}
+
+.lg-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.lg-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 420px) {
+  .lg-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lg-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.lg-actions .lg-btn {
+  flex: 1;
+  min-height: 52px;
+}
+
+.lg-actions .lg-btn-quiet {
+  flex: 0.8;
+}
+
+.lg-small-label {
+  display: block;
+  margin: 0 2px 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--lg-muted);
+}
+
+.lg-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  background: var(--lg-field);
+  border: 1.5px solid var(--lg-line-strong);
+  border-radius: 15px;
+}
+
+.lg-root .lg-seg-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.97rem;
+  font-weight: 700;
+  color: var(--lg-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lg-root .lg-seg-btn.is-on {
+  color: var(--lg-btn-ink);
+  background: linear-gradient(180deg, var(--lg-btn-from), var(--lg-btn-to));
+  box-shadow: 0 6px 16px -8px var(--lg-btn-glow);
+}
+
+.lg-field-note {
+  margin: 6px 2px 0;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  color: var(--lg-muted);
+}
+
+.lg-state {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 10px 0 4px;
+  text-align: center;
+}
+
+.lg-state-ico {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  font-size: 34px;
+  color: var(--lg-accent);
+  background: var(--lg-chip);
+  border: 1px solid var(--lg-line);
+  border-radius: 50%;
+}
+
+.lg-state-ico.is-bad {
+  color: var(--lg-danger-ink);
+  background: var(--lg-danger-bg);
+  border-color: var(--lg-danger-line);
+}
+
+.lg-state-ico.is-wait {
+  animation: lgBreathe 2s ease-in-out infinite;
+}
+
+@keyframes lgBreathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 var(--lg-ring); }
+  50% { transform: scale(1.06); box-shadow: 0 0 0 12px transparent; }
+}
+
+.lg-state p {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.9;
+}
+
+/* ---------------------------------------------------------
+   شاشات قصيرة (جوال أفقي)
+   --------------------------------------------------------- */
+@media (max-height: 640px) {
+  .lg-form-panel {
+    justify-content: flex-start;
+  }
+  .lg-mobile-brand {
+    margin-bottom: 18px;
+  }
+  .lg-head {
+    margin-bottom: 18px;
+  }
+  .lg-foot {
+    margin-top: 22px;
+  }
+}
+
+/* ---------------------------------------------------------
+   الوضع الخفيف (أجهزة ضعيفة) وتقليل الحركة
+   --------------------------------------------------------- */
+html.fx-lite .lg-art .lg-step {
+  animation-duration: 0.01s;
+}
+html.fx-lite .lg-art .lg-star-ring,
+html.fx-lite .lg-state-ico.is-wait,
+html.fx-lite .lg-in {
+  animation: none;
+  opacity: 1;
+  filter: none;
+}
+html.fx-lite .lg-art .lg-star {
+  animation: none;
+  opacity: 1;
+}
+html.fx-lite .lg-spot {
+  display: none;
+}
+html.fx-lite .lg-art {
+  transform: none;
+}
+html.fx-lite .lg-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lg-in,
+  .lg-shake,
+  .lg-alert {
+    animation: none !important;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  .lg-art .lg-step {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+  .lg-art .lg-star,
+  .lg-art .lg-star-ring {
+    animation: none !important;
+    opacity: 1;
+  }
+  .lg-art {
+    transform: none !important;
+  }
+}

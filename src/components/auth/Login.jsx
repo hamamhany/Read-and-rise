@@ -1,7 +1,26 @@
 // src/components/auth/Login.jsx
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { FaUnlockAlt, FaEye, FaEyeSlash } from 'react-icons/fa';
+import {
+  LuUser,
+  LuLock,
+  LuEye,
+  LuEyeOff,
+  LuArrowLeft,
+  LuVideo,
+  LuLifeBuoy,
+  LuTriangleAlert,
+  LuCircleAlert,
+  LuInfo,
+  LuX,
+  LuLoaderCircle,
+  LuClipboardCheck,
+  LuChartColumn,
+  LuKeyRound,
+  LuClock,
+  LuCircleX
+} from 'react-icons/lu';
+import { FaWhatsapp } from 'react-icons/fa';
 import { auth } from '../../services/firebaseAuth';
 import { db } from '../../firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -9,15 +28,285 @@ import { doc, updateDoc, query, collection, where, getDocs } from 'firebase/fire
 import { sanitizeInput, arabicToEnglishNumber } from '../../utils/helpers';
 import { createPasswordResetRequest } from '../../services/passwordReset';
 import { callGuestApi } from '../../services/liveSessions';
-import LoginSupportButton from '../common/LoginSupportButton';
+import { TEACHER_PHONE } from '../../constants';
 import GuestRoom from '../common/GuestRoom';
+import './login.css';
+
+/* =========================================================
+   أدوات مساعدة صغيرة
+   ========================================================= */
+
+const isDev = !!(import.meta.env && import.meta.env.DEV);
+const logError = (...args) => {
+  // لا نطبع تفاصيل الأخطاء في المتصفح عند النشر (حماية للمعلومات الداخلية)
+  if (isDev) console.error(...args);
+};
+
+// حماية بسيطة من التخمين المتكرر (إضافة فوق حماية Firebase نفسها)
+const GUARD_KEY = 'rr_login_guard';
+const MAX_FAILS = 5;
+const LOCK_STEPS_SECONDS = [30, 60, 120, 300];
+
+const readGuard = () => {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(GUARD_KEY) || '{}');
+    return {
+      fails: Number(v.fails) || 0,
+      level: Number(v.level) || 0,
+      until: Number(v.until) || 0
+    };
+  } catch {
+    return { fails: 0, level: 0, until: 0 };
+  }
+};
+
+const writeGuard = (g) => {
+  try {
+    sessionStorage.setItem(GUARD_KEY, JSON.stringify(g));
+  } catch {
+    /* لا شيء */
+  }
+};
+
+const formatWait = (sec) => {
+  if (sec < 60) return `${sec} ثانية`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return s ? `${m} دقيقة و${s} ثانية` : `${m} دقيقة`;
+};
+
+// يحذف علامات الاتجاه المخفية التي قد تأتي عند اللصق من واتساب أو غيره
+const stripInvisible = (s) => String(s).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+
+const AUTH_CREDENTIAL_ERRORS = [
+  'auth/wrong-password',
+  'auth/user-not-found',
+  'auth/invalid-credential',
+  'auth/invalid-email',
+  'auth/invalid-login-credentials'
+];
+
+const GUEST_WAIT_LIMIT_MS = 10 * 60 * 1000;
+
+/* خاصية مشتركة للنوافذ: إغلاق بزر Esc ومنع تمرير الخلفية */
+const useDialog = (open, onClose, canClose = true) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape' && canClose) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    if (ref.current) ref.current.focus({ preventScroll: true });
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, onClose, canClose]);
+  return ref;
+};
+
+const Ico = ({ children, className = '' }) => (
+  <span className={`lg-ico ${className}`} aria-hidden="true">
+    {children}
+  </span>
+);
+
+/* حقل إدخال بعنوان عائم */
+const Field = ({ id, label, icon, trailing, inputRef, hasTrailing = false, ...rest }) => (
+  <div className={`lg-field ${icon ? '' : 'lg-field--noico'} ${hasTrailing ? '' : 'lg-field--plain'}`}>
+    {icon ? <span className="lg-field-ico" aria-hidden="true">{icon}</span> : null}
+    <input id={id} ref={inputRef} placeholder=" " className="lg-input" {...rest} />
+    <label htmlFor={id} className="lg-label">{label}</label>
+    {trailing}
+  </div>
+);
+
+/* =========================================================
+   اللوحة الجانبية (تظهر على الشاشات الكبيرة)
+   ========================================================= */
+
+const BrandArt = () => {
+  const stairs =
+    'M520 460 V400 H450 V340 H380 V280 H310 V220 H240 V160 H170 V100 H100';
+  return (
+    <svg className="lg-art" viewBox="0 0 520 470" fill="none" aria-hidden="true" focusable="false">
+      <path className="lg-step" pathLength="1" d={stairs} style={{ '--d': '0.3s' }} />
+      <path className="lg-step" pathLength="1" d={stairs} transform="translate(0 -30)" style={{ '--d': '0.6s', opacity: 0.55 }} />
+      <path className="lg-step" pathLength="1" d={stairs} transform="translate(0 -60)" style={{ '--d': '0.9s', opacity: 0.3 }} />
+      <path className="lg-step" pathLength="1" d={stairs} transform="translate(0 -90)" style={{ '--d': '1.2s', opacity: 0.16 }} />
+      <circle className="lg-star-ring" cx="70" cy="100" r="9" />
+      <circle className="lg-star" cx="70" cy="100" r="8" />
+    </svg>
+  );
+};
+
+const FEATURES = [
+  { icon: <LuVideo />, title: 'حصص مباشرة', text: 'انضم إلى حصتك بنقرة واحدة من أي جهاز.' },
+  { icon: <LuClipboardCheck />, title: 'واجبات واختبارات', text: 'سلّم أعمالك وتابع نتائجك أولاً بأول.' },
+  { icon: <LuChartColumn />, title: 'متابعة مستمرة', text: 'الحضور والتقدّم في مكان واحد وبشكل واضح.' }
+];
+
+const BrandPanel = () => {
+  const ref = useRef(null);
+
+  // بقعة الضوء وحركة العمق تتبع المؤشر (للماوس فقط، وتتوقف في الوضع الخفيف)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !window.matchMedia) return undefined;
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!fine || reduce) return undefined;
+
+    let raf = 0;
+    let nx = 0.7;
+    let ny = 0.25;
+
+    const paint = () => {
+      raf = 0;
+      el.style.setProperty('--mx', `${(nx * 100).toFixed(1)}%`);
+      el.style.setProperty('--my', `${(ny * 100).toFixed(1)}%`);
+      el.style.setProperty('--px', ((nx - 0.5) * 2).toFixed(3));
+      el.style.setProperty('--py', ((ny - 0.5) * 2).toFixed(3));
+    };
+
+    const onMove = (e) => {
+      if (document.documentElement.classList.contains('fx-lite')) return;
+      const r = el.getBoundingClientRect();
+      nx = (e.clientX - r.left) / r.width;
+      ny = (e.clientY - r.top) / r.height;
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+
+    const onLeave = () => {
+      nx = 0.7;
+      ny = 0.25;
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    return () => {
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return (
+    <aside className="lg-brand" ref={ref} aria-label="عن المنصة">
+      <div className="lg-spot" aria-hidden="true" />
+
+      <div className="lg-brand-top lg-in" style={{ '--i': 1 }}>
+        <span className="lg-logo-chip">
+          <img src="/images/logo.png" alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+        </span>
+        <span className="lg-brand-name">المنصة الإلكترونية</span>
+      </div>
+
+      <div className="lg-brand-mid">
+        <h2 className="lg-brand-title lg-in" style={{ '--i': 2 }}>اقرآ وارتق</h2>
+        <p className="lg-brand-lead lg-in" style={{ '--i': 3 }}>
+          مساحة تعليمية واحدة تجمع الحصص المباشرة والاختبارات والمتابعة، بتجربة واضحة وسهلة على كل الأجهزة.
+        </p>
+        <ul className="lg-feats">
+          {FEATURES.map((f, i) => (
+            <li key={f.title} className="lg-feat lg-in" style={{ '--i': 4 + i }}>
+              <span className="lg-feat-ico" aria-hidden="true">{f.icon}</span>
+              <div>
+                <b>{f.title}</b>
+                <span>{f.text}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="lg-brand-art">
+        <BrandArt />
+      </div>
+    </aside>
+  );
+};
+
+/* =========================================================
+   نافذة الدعم الفني (واتساب)
+   ========================================================= */
+
+const SupportDialog = ({ open, onClose }) => {
+  const dialogRef = useDialog(open, onClose);
+  if (!open) return null;
+
+  const message = encodeURIComponent(
+    'السلام عليكم ورحمة الله وبركاته،\n\n' +
+    'أحتاج إلى مساعدة، هل يمكنكم مساعدتي؟\n\n' +
+    '(أنا لا أستطيع تقديم طلب دعم فني عبر المنصة قبل تسجيل الدخول، لذا أتواصل معكم عبر واتساب.)\n\n' +
+    'شاكراً لكم تعاونكم.'
+  );
+
+  return (
+    <div className="lg-overlay fixed inset-0 flex items-center justify-center" onClick={onClose}>
+      <div
+        className="lg-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lg-support-title"
+        tabIndex={-1}
+        ref={dialogRef}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="lg-dialog-head">
+          <span className="lg-dialog-ico"><LuLifeBuoy /></span>
+          <h3 className="lg-dialog-title" id="lg-support-title">الدعم الفني</h3>
+          <button type="button" className="lg-close" onClick={onClose} aria-label="إغلاق">
+            <Ico><LuX /></Ico>
+          </button>
+        </div>
+
+        <div className="lg-notice" style={{ marginBottom: 16 }}>
+          <Ico><LuTriangleAlert /></Ico>
+          <span>لا يمكن تقديم طلب دعم فني عبر المنصة قبل تسجيل الدخول، لذلك نوفّر لك التواصل المباشر عبر واتساب.</span>
+        </div>
+
+        <div className="lg-stack">
+          <a
+            className="lg-btn lg-btn-whatsapp"
+            href={`https://wa.me/${TEACHER_PHONE}?text=${message}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onClose}
+            style={{ textDecoration: 'none' }}
+          >
+            <Ico><FaWhatsapp /></Ico>
+            <span>تواصل عبر واتساب</span>
+          </a>
+          <button type="button" className="lg-btn lg-btn-quiet" onClick={onClose}>إغلاق</button>
+        </div>
+
+        <p className="lg-field-note" style={{ textAlign: 'center', marginTop: 14 }}>
+          إذا كان لديك حساب، سجّل دخولك أولاً للحصول على الدعم الفني الكامل من داخل المنصة.
+        </p>
+      </div>
+    </div>
+  );
+};
+
+/* =========================================================
+   الشاشة الرئيسية
+   ========================================================= */
 
 const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [capsOn, setCapsOn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [lockLeft, setLockLeft] = useState(0);
+
+  const [showSupport, setShowSupport] = useState(false);
 
   const [showResetModal, setShowResetModal] = useState(false);
   const [resetName, setResetName] = useState('');
@@ -28,7 +317,7 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError] = useState('');
 
-  // ✅ حالة الضيف
+  // حالة الضيف
   const [showGuestModal, setShowGuestModal] = useState(false);
   const [guestCode, setGuestCode] = useState('');
   const [guestName, setGuestName] = useState('');
@@ -37,6 +326,69 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
   const [guestPhase, setGuestPhase] = useState('form'); // form | waiting | approved | rejected | error
   const [guestData, setGuestData] = useState(null);
   const pollRef = useRef(null);
+  const pollBusyRef = useRef(false);
+
+  const formRef = useRef(null);
+
+  /* ---------- حماية التخمين: عدّاد القفل المؤقت ---------- */
+  useEffect(() => {
+    const g = readGuard();
+    const left = Math.ceil((g.until - Date.now()) / 1000);
+    if (left > 0) setLockLeft(left);
+  }, []);
+
+  useEffect(() => {
+    if (lockLeft <= 0) return undefined;
+    const t = setInterval(() => {
+      const g = readGuard();
+      const left = Math.ceil((g.until - Date.now()) / 1000);
+      setLockLeft(left > 0 ? left : 0);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [lockLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const registerFailure = () => {
+    const g = readGuard();
+    g.fails += 1;
+    if (g.fails >= MAX_FAILS) {
+      const secs = LOCK_STEPS_SECONDS[Math.min(g.level, LOCK_STEPS_SECONDS.length - 1)];
+      g.level += 1;
+      g.fails = 0;
+      g.until = Date.now() + secs * 1000;
+      setLockLeft(secs);
+    }
+    writeGuard(g);
+  };
+
+  const clearGuard = () => writeGuard({ fails: 0, level: 0, until: 0 });
+
+  const triggerShake = () => {
+    const el = formRef.current;
+    if (!el) return;
+    el.classList.remove('lg-shake');
+    // إعادة تشغيل الحركة
+    void el.offsetWidth; // eslint-disable-line no-void
+    el.classList.add('lg-shake');
+  };
+
+  const failWith = (msg) => {
+    setError(msg);
+    triggerShake();
+  };
+
+  /* ---------- تنظيف المؤقتات عند مغادرة الشاشة ---------- */
+  useEffect(() => () => {
+    if (pollRef.current) clearInterval(pollRef.current);
+  }, []);
+
+  /* ---------- الضيف ---------- */
+  const stopPolling = () => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+    pollBusyRef.current = false;
+  };
 
   const resetGuestState = () => {
     setGuestCode('');
@@ -44,18 +396,19 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
     setGuestError('');
     setGuestPhase('form');
     setGuestData(null);
-    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    stopPolling();
   };
 
-  const closeGuestModal = () => {
+  const closeGuestModal = useCallback(() => {
     setShowGuestModal(false);
     resetGuestState();
-  };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submitGuestRequest = async () => {
+    if (guestLoading) return;
     setGuestError('');
-    const code = guestCode.trim();
-    const name = guestName.trim();
+    const code = arabicToEnglishNumber(guestCode).trim();
+    const name = sanitizeInput(guestName.trim());
     if (code.length < 4) { setGuestError('أدخل رقم الحصة بشكل صحيح'); return; }
     if (name.length < 2) { setGuestError('أدخل اسمك'); return; }
 
@@ -63,14 +416,23 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
     try {
       const res = await callGuestApi('guest-request', { inviteCode: code, name });
       setGuestPhase('waiting');
+      const startedAt = Date.now();
       pollRef.current = setInterval(async () => {
+        if (pollBusyRef.current) return;
+        if (Date.now() - startedAt > GUEST_WAIT_LIMIT_MS) {
+          stopPolling();
+          setGuestPhase('error');
+          setGuestError('انتهت مهلة الانتظار. يمكنك إرسال طلب جديد.');
+          return;
+        }
+        pollBusyRef.current = true;
         try {
           const st = await callGuestApi('guest-status', {
             requestId: res.requestId,
             pollToken: res.pollToken
           });
           if (st.status === 'approved') {
-            if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+            stopPolling();
             const join = await callGuestApi('guest-join', {
               requestId: res.requestId,
               pollToken: res.pollToken
@@ -78,14 +440,18 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
             setGuestData({ ...join, requestId: res.requestId, pollToken: res.pollToken });
             setGuestPhase('approved');
           } else if (st.status === 'rejected') {
-            if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+            stopPolling();
             setGuestPhase('rejected');
           } else if (st.active === false) {
-            if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+            stopPolling();
             setGuestPhase('error');
             setGuestError('انتهت الحصة قبل الموافقة');
           }
-        } catch (e) { /* تجاهل الأخطاء المؤقتة */ }
+        } catch (e) {
+          /* تجاهل الأخطاء المؤقتة */
+        } finally {
+          pollBusyRef.current = false;
+        }
       }, 2500);
     } catch (e) {
       setGuestError(e.message || 'تعذر إرسال الطلب');
@@ -94,19 +460,31 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
     }
   };
 
+  /* ---------- تسجيل الدخول (نفس المنطق السابق بدون أي تغيير في البيانات) ---------- */
   const handleAuth = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
+
+    if (lockLeft > 0) {
+      failWith(`تم إيقاف المحاولات مؤقتاً. يرجى الانتظار ${formatWait(lockLeft)}.`);
+      return;
+    }
+
     setError('');
 
-    try {
-      const cleanUsername = username.trim().toLowerCase();
-      if (!cleanUsername) {
-        setError('يرجى إدخال اسم المستخدم');
-        setLoading(false);
-        return;
-      }
+    const cleanUsername = stripInvisible(arabicToEnglishNumber(username)).trim().toLowerCase();
+    if (!cleanUsername) {
+      failWith('يرجى إدخال اسم المستخدم');
+      return;
+    }
+    if (!password) {
+      failWith('يرجى إدخال كلمة المرور');
+      return;
+    }
 
+    setLoading(true);
+
+    try {
       const email = `${cleanUsername}@readandrise.com`;
       let firebaseUser = null;
       let docId = null;
@@ -114,11 +492,12 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
 
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       firebaseUser = userCredential.user;
+      clearGuard();
 
       const q = query(collection(db, 'profiles'), where('username', '==', cleanUsername));
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) {
-        setError('بيانات الحساب غير موجودة في قاعدة البيانات. يرجى التواصل مع المعلم.');
+        failWith('بيانات الحساب غير موجودة في قاعدة البيانات. يرجى التواصل مع المعلم.');
         setLoading(false);
         return;
       }
@@ -214,30 +593,31 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
         classIds: profile.classIds || [],
         isProfileComplete: true
       });
-
     } catch (err) {
-      console.error(err);
-      if (
-        err.code === 'auth/wrong-password' ||
-        err.code === 'auth/user-not-found' ||
-        err.code === 'auth/invalid-credential' ||
-        err.code === 'auth/invalid-email' ||
-        err.code === 'auth/invalid-login-credentials'
-      ) {
-        setError('اسم المستخدم أو كلمة المرور غير صحيحة. يرجى التحقق والمحاولة مرة أخرى.');
+      logError(err);
+      if (AUTH_CREDENTIAL_ERRORS.includes(err.code)) {
+        registerFailure();
+        failWith('اسم المستخدم أو كلمة المرور غير صحيحة. يرجى التحقق والمحاولة مرة أخرى.');
       } else if (err.code === 'auth/too-many-requests') {
-        setError('تم حظر الحساب مؤقتاً بسبب كثرة المحاولات. يرجى المحاولة بعد قليل.');
+        failWith('تم حظر الحساب مؤقتاً بسبب كثرة المحاولات. يرجى المحاولة بعد قليل.');
       } else if (err.code === 'auth/network-request-failed') {
-        setError('فشل الاتصال بالإنترنت. تحقق من اتصالك وحاول مجدداً.');
+        failWith('فشل الاتصال بالإنترنت. تحقق من اتصالك وحاول مجدداً.');
       } else {
-        setError('تعذّر تسجيل الدخول. يرجى المحاولة مرة أخرى أو التواصل مع الإدارة.');
+        failWith('تعذّر تسجيل الدخول. يرجى المحاولة مرة أخرى أو التواصل مع الإدارة.');
       }
     } finally {
       setLoading(false);
     }
   };
 
+  /* ---------- استعادة بيانات الدخول (نفس التحقق السابق) ---------- */
+  const closeResetModal = useCallback(() => {
+    setShowResetModal(false);
+    setResetError('');
+  }, []);
+
   const handleResetRequest = async () => {
+    if (resetLoading) return;
     setResetError('');
     const name = sanitizeInput(resetName.trim());
     const gender = sanitizeInput(resetGender.trim());
@@ -261,7 +641,7 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
       return;
     }
 
-    const ageNum = parseInt(age);
+    const ageNum = parseInt(age, 10);
     if (isNaN(ageNum) || ageNum < 1 || ageNum > 99) {
       setResetError('العمر يجب أن يكون رقماً بين 1 و 99.');
       return;
@@ -293,163 +673,288 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
       setResetPhone('');
       setResetSerial('');
     } catch (err) {
-      console.error(err);
+      logError(err);
       setResetError('فشل إرسال الطلب: ' + (err.message || 'خطأ غير معروف'));
     } finally {
       setResetLoading(false);
     }
   };
 
-  return (
-    <div className="container-center relative min-h-screen overflow-hidden" dir="rtl">
-      <div className="absolute inset-0 bg-white/20 dark:bg-black/20 backdrop-blur-[2px]" />
-      <div className="relative z-10 w-full max-w-md px-4">
-        <div data-fx-tilt className="fx-glow-border bg-white/95 dark:bg-gray-900/95 p-6 rounded-3xl shadow-2xl border border-gray-300 dark:border-gray-700 flex flex-col items-center relative overflow-hidden min-h-[440px] justify-center">
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 overflow-hidden">
-            <img src="/images/logo.png" alt="" className="w-48 h-48 md:w-[210px] md:h-[210px] object-contain opacity-10 dark:opacity-15 animate-logo-bg select-none" onError={(e) => e.target.style.display = 'none'} />
-          </div>
-          <div className="w-full z-10 flex flex-col items-center space-y-4">
-            <div className="text-center space-y-1 w-full">
-              <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 dark:from-purple-400 dark:to-pink-400 text-transparent bg-clip-text">
-                المنصة الإلكترونية - اقرآ وارتق
-              </h2>
-              <div className="w-full max-w-[310px] bg-slate-100 dark:bg-black/50 border border-gray-300 dark:border-gray-700 px-4 py-1.5 rounded-full mx-auto shadow-inner">
-                <span className="text-sm font-semibold text-slate-700 dark:text-gray-200 tracking-wide">
-                  المعلم المسؤول : Dev / همام هاني محمد
-                </span>
-              </div>
-            </div>
+  const guestCanClose = guestPhase !== 'waiting';
+  const resetDialogRef = useDialog(showResetModal, closeResetModal);
+  const guestDialogRef = useDialog(showGuestModal && guestPhase !== 'approved', closeGuestModal, guestCanClose);
 
-            <form onSubmit={handleAuth} className="space-y-4 w-full">
-              <div className="relative group">
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-gray-400 text-sm font-medium transition-colors group-focus-within:text-purple-600 dark:group-focus-within:text-purple-400 pointer-events-none">
-                  اسم المستخدم
-                </span>
-                <input
+  const onPasswordKey = (e) => {
+    if (e.getModifierState) setCapsOn(e.getModifierState('CapsLock'));
+  };
+
+  const locked = lockLeft > 0;
+
+  /* =========================================================
+     الواجهة
+     ========================================================= */
+  return (
+    <div className="lg-root" dir="rtl">
+      <main className="lg-form-panel">
+        <div className="lg-form-wrap">
+          {/* شعار الجوال والآيباد */}
+          <div className="lg-mobile-brand lg-in" style={{ '--i': 0 }}>
+            <span className="lg-logo-chip">
+              <img src="/images/logo.png" alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+            </span>
+            <span className="lg-wordmark">
+              <b>اقرآ وارتق</b>
+              <span>المنصة الإلكترونية</span>
+            </span>
+          </div>
+
+          <div className="lg-head lg-in" style={{ '--i': 1 }}>
+            <h1 className="lg-title">تسجيل الدخول</h1>
+            <p className="lg-sub">أدخل بيانات حسابك للمتابعة إلى حصصك ودروسك.</p>
+          </div>
+
+          <form onSubmit={handleAuth} noValidate aria-busy={loading}>
+            <div className="lg-fields" ref={formRef}>
+              <div className="lg-in" style={{ '--i': 2 }}>
+                <Field
+                  id="lg-username"
+                  label="اسم المستخدم"
+                  icon={<LuUser />}
                   type="text"
-                  className="w-full bg-slate-50 dark:bg-gray-800/80 text-right pr-36 pl-4 py-3 text-base border-2 border-gray-300 dark:border-gray-600 rounded-xl text-slate-900 dark:text-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all duration-200 outline-none"
+                  dir="ltr"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  required
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
+                  maxLength={64}
+                  readOnly={loading}
                 />
               </div>
 
-              <div className="relative group">
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 dark:text-gray-400 text-sm font-medium transition-colors group-focus-within:text-purple-600 dark:group-focus-within:text-purple-400 pointer-events-none">
-                  كلمة المرور
-                </span>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  className="w-full bg-slate-50 dark:bg-gray-800/80 text-right pr-36 pl-12 py-3 text-base border-2 border-gray-300 dark:border-gray-600 rounded-xl text-slate-900 dark:text-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all duration-200 outline-none"
+              <div className="lg-in" style={{ '--i': 3 }}>
+                <Field
+                  id="lg-password"
+                  label="كلمة المرور"
+                  icon={<LuLock />}
+                  hasTrailing
+                  type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
+                  onKeyDown={onPasswordKey}
+                  onKeyUp={onPasswordKey}
+                  onBlur={() => setCapsOn(false)}
+                  autoComplete="current-password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="go"
+                  maxLength={128}
+                  readOnly={loading}
+                  trailing={(
+                    <button
+                      type="button"
+                      className="lg-trail"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                      aria-pressed={showPassword}
+                    >
+                      <Ico>{showPassword ? <LuEyeOff /> : <LuEye />}</Ico>
+                    </button>
+                  )}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 transition-colors p-2 rounded-lg"
-                >
-                  {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
-                </button>
               </div>
 
-              {error && (
-                <div className="text-red-600 dark:text-red-400 text-sm text-center bg-red-50 dark:bg-red-500/10 py-2 px-3 rounded-lg border border-red-200 dark:border-red-500/20">
-                  {error}
+              {capsOn && (
+                <p className="lg-hint" role="status">
+                  <Ico><LuTriangleAlert /></Ico>
+                  <span>زر الحروف الكبيرة (Caps Lock) مفعّل.</span>
+                </p>
+              )}
+
+              {(error || locked) && (
+                <div className="lg-alert" role="alert">
+                  <Ico><LuCircleAlert /></Ico>
+                  <span>
+                    {locked
+                      ? `تم إيقاف المحاولات مؤقتاً لحمايتك. يمكنك المحاولة بعد ${formatWait(lockLeft)}.`
+                      : error}
+                  </span>
                 </div>
               )}
 
-              <button
-                type="submit"
-                className="fx-shine w-full py-3 text-lg font-semibold tracking-wide shadow-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-2"
-                disabled={loading}
-              >
-                {loading ? (
-                  <span className="animate-pulse">جاري التحميل...</span>
-                ) : (
-                  <>
-                    <FaUnlockAlt className="inline-block" /> تسجيل الدخول
-                  </>
-                )}
-              </button>
-            </form>
-
-            <button
-              onClick={() => setShowResetModal(true)}
-              className="text-sm text-slate-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-300 transition-colors mt-1 underline decoration-dotted underline-offset-2"
-            >
-              نسيت كلمة المرور أو اسم المستخدم؟
-            </button>
-
-            <button
-              onClick={() => { resetGuestState(); setShowGuestModal(true); }}
-              className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors mt-1 underline decoration-dotted underline-offset-2"
-            >
-              🎥 الدخول إلى حصة كضيف
-            </button>
-
-            <div className="pt-2 border-t border-gray-300 dark:border-gray-700 text-center text-xs text-slate-500 dark:text-gray-400 w-full">
-              <p>جميع الحقوق محفوظة © 2026 لصالح المبرمج همام هاني محمد علي</p>
+              <div className="lg-in" style={{ '--i': 4 }}>
+                <button type="submit" className="lg-btn lg-btn-primary" disabled={loading || locked}>
+                  {loading ? (
+                    <>
+                      <Ico className="lg-spin"><LuLoaderCircle /></Ico>
+                      <span>جاري التحقق...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>تسجيل الدخول</span>
+                      <Ico className="lg-arrow"><LuArrowLeft /></Ico>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
+          </form>
+
+          <div className="lg-in" style={{ '--i': 5, marginTop: 14 }}>
+            <div className="lg-row">
+              <button type="button" className="lg-link" onClick={() => setShowResetModal(true)}>
+                <Ico><LuKeyRound /></Ico>
+                <span>نسيت كلمة المرور أو اسم المستخدم؟</span>
+              </button>
+            </div>
+
+            <div className="lg-divider" aria-hidden="true">أو</div>
+
+            <button
+              type="button"
+              className="lg-btn lg-btn-ghost"
+              onClick={() => { resetGuestState(); setShowGuestModal(true); }}
+            >
+              <Ico><LuVideo /></Ico>
+              <span>الدخول إلى حصة كضيف</span>
+            </button>
           </div>
+
+          <footer className="lg-foot lg-in" style={{ '--i': 6 }}>
+            <button type="button" className="lg-link" onClick={() => setShowSupport(true)}>
+              <Ico><LuLifeBuoy /></Ico>
+              <span>تحتاج مساعدة؟ الدعم الفني</span>
+            </button>
+            <p className="lg-copy">جميع الحقوق محفوظة © 2026 لصالح المبرمج همام هاني محمد علي</p>
+          </footer>
         </div>
-      </div>
+      </main>
 
-      <LoginSupportButton />
+      <BrandPanel />
 
+      <SupportDialog open={showSupport} onClose={() => setShowSupport(false)} />
+
+      {/* نافذة استعادة بيانات الدخول */}
       {showResetModal && (
-        <div className="fixed inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowResetModal(false)}>
-          <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-lg w-full border border-purple-200 dark:border-purple-500/30 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-2xl font-bold text-center text-purple-600 dark:text-purple-300 mb-2">
-              <FaUnlockAlt className="inline-block me-2" /> استعادة بيانات الدخول
-            </h3>
-            <p className="text-slate-600 dark:text-gray-300 text-sm text-center mb-4">
-              يرجى إدخال بياناتك للتحقق. سيتم إرسال طلبك إلى المشرفين لمراجعته، وفي حال الموافقة ستصلك تفاصيل الدخول الجديدة عبر واتساب.
+        <div className="lg-overlay fixed inset-0 flex items-center justify-center" onClick={closeResetModal}>
+          <div
+            className="lg-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lg-reset-title"
+            tabIndex={-1}
+            ref={resetDialogRef}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="lg-dialog-head">
+              <span className="lg-dialog-ico"><LuKeyRound /></span>
+              <h3 className="lg-dialog-title" id="lg-reset-title">استعادة بيانات الدخول</h3>
+              <button type="button" className="lg-close" onClick={closeResetModal} aria-label="إغلاق">
+                <Ico><LuX /></Ico>
+              </button>
+            </div>
+
+            <p className="lg-dialog-text">
+              أدخل بياناتك للتحقق. سيصل طلبك إلى المشرفين لمراجعته، وفي حال الموافقة ستصلك بيانات الدخول الجديدة عبر واتساب.
             </p>
 
-            <div className="space-y-3">
+            <div className="lg-stack">
+              <Field
+                id="lg-reset-name"
+                label="الاسم الكامل"
+                type="text"
+                value={resetName}
+                onChange={(e) => setResetName(e.target.value)}
+                autoComplete="off"
+                maxLength={80}
+              />
+
               <div>
-                <label className="block text-sm text-slate-700 dark:text-gray-300 mb-1">الاسم الكامل <span className="text-red-500 dark:text-red-400">*</span></label>
-                <input type="text" className="w-full bg-slate-50 dark:bg-gray-800 text-right p-2 border border-gray-300 dark:border-gray-600 rounded-md text-slate-900 dark:text-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition outline-none" value={resetName} onChange={(e) => setResetName(e.target.value)} required />
-              </div>
-              <div>
-                <label className="block text-sm text-slate-700 dark:text-gray-300 mb-1">الجنس <span className="text-red-500 dark:text-red-400">*</span></label>
-                <select className="w-full bg-slate-50 dark:bg-gray-800 text-right p-2 border border-gray-300 dark:border-gray-600 rounded-md text-slate-900 dark:text-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition outline-none" value={resetGender} onChange={(e) => setResetGender(e.target.value)} required>
-                  <option value="">اختر</option>
-                  <option value="ذكر">ذكر</option>
-                  <option value="أنثى">أنثى</option>
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-sm text-slate-700 dark:text-gray-300 mb-1">العمر <span className="text-red-500 dark:text-red-400">*</span></label>
-                  <input type="text" inputMode="numeric" className="w-full bg-slate-50 dark:bg-gray-800 text-right p-2 border border-gray-300 dark:border-gray-600 rounded-md text-slate-900 dark:text-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition outline-none" value={resetAge} onChange={(e) => setResetAge(e.target.value)} required />
+                <span className="lg-small-label" id="lg-gender-label">الجنس</span>
+                <div className="lg-seg" role="radiogroup" aria-labelledby="lg-gender-label">
+                  {['ذكر', 'أنثى'].map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      role="radio"
+                      aria-checked={resetGender === g}
+                      className={`lg-seg-btn ${resetGender === g ? 'is-on' : ''}`}
+                      onClick={() => setResetGender(g)}
+                    >
+                      {g}
+                    </button>
+                  ))}
                 </div>
-                <div>
-                  <label className="block text-sm text-slate-700 dark:text-gray-300 mb-1">الرقم التسلسلي <span className="text-red-500 dark:text-red-400">*</span></label>
-                  <input type="text" inputMode="numeric" placeholder="مثال: 000123" className="w-full bg-slate-50 dark:bg-gray-800 text-right p-2 border border-gray-300 dark:border-gray-600 rounded-md text-slate-900 dark:text-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition outline-none" value={resetSerial} onChange={(e) => setResetSerial(e.target.value)} required />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm text-slate-700 dark:text-gray-300 mb-1">رقم الهاتف (للتواصل) <span className="text-red-500 dark:text-red-400">*</span></label>
-                <input type="text" inputMode="numeric" placeholder="مثال: 9627XXXXXXXX" className="w-full bg-slate-50 dark:bg-gray-800 text-right p-2 border border-gray-300 dark:border-gray-600 rounded-md text-slate-900 dark:text-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition outline-none" value={resetPhone} onChange={(e) => setResetPhone(e.target.value)} required />
-                <p className="text-[10px] text-slate-500 dark:text-gray-500 mt-1">أدخل الرقم مع رمز الدولة، بدون + وبدون صفر بادئ</p>
               </div>
 
-              <div className="bg-blue-50 dark:bg-blue-500/10 p-3 rounded-xl border border-blue-200 dark:border-blue-500/20 text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
-                ℹ️ بعد الضغط على "تدقيق"، سيتم إرسال طلبك إلى المشرفين لمراجعته. في حال الموافقة، ستصلك بيانات الدخول الجديدة عبر واتساب على الرقم المسجل في النظام.
+              <div className="lg-two">
+                <Field
+                  id="lg-reset-age"
+                  label="العمر"
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={resetAge}
+                  onChange={(e) => setResetAge(e.target.value)}
+                  autoComplete="off"
+                  maxLength={3}
+                />
+                <Field
+                  id="lg-reset-serial"
+                  label="الرقم التسلسلي"
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={resetSerial}
+                  onChange={(e) => setResetSerial(e.target.value)}
+                  autoComplete="off"
+                  maxLength={12}
+                />
+              </div>
+
+              <div>
+                <Field
+                  id="lg-reset-phone"
+                  label="رقم الهاتف للتواصل"
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={resetPhone}
+                  onChange={(e) => setResetPhone(e.target.value)}
+                  autoComplete="off"
+                  maxLength={20}
+                />
+                <p className="lg-field-note">مثال: 9627XXXXXXXX — أدخل الرقم مع رمز الدولة، بدون + وبدون صفر بادئ.</p>
+              </div>
+
+              <div className="lg-notice">
+                <Ico><LuInfo /></Ico>
+                <span>بعد إرسال الطلب سيراجعه المشرفون، وفي حال الموافقة ستصلك بيانات الدخول الجديدة عبر واتساب على الرقم المسجل في النظام.</span>
               </div>
 
               {resetError && (
-                <p className="text-red-600 dark:text-red-400 text-sm text-center bg-red-50 dark:bg-red-500/10 py-2 px-3 rounded-lg border border-red-200 dark:border-red-500/20 whitespace-pre-line">{resetError}</p>
+                <div className="lg-alert" role="alert">
+                  <Ico><LuCircleAlert /></Ico>
+                  <span>{resetError}</span>
+                </div>
               )}
 
-              <div className="flex gap-3 pt-2">
-                <button type="button" onClick={() => setShowResetModal(false)} className="flex-1 py-2 px-4 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded-xl text-slate-800 dark:text-white text-sm transition">إلغاء</button>
-                <button type="button" onClick={handleResetRequest} disabled={resetLoading} className="flex-1 py-2 px-4 bg-purple-600 hover:bg-purple-700 rounded-xl text-white text-sm font-semibold transition disabled:opacity-60">
-                  {resetLoading ? 'جاري الإرسال...' : 'تدقيق'}
+              <div className="lg-actions">
+                <button type="button" className="lg-btn lg-btn-quiet" onClick={closeResetModal}>إلغاء</button>
+                <button type="button" className="lg-btn lg-btn-primary" onClick={handleResetRequest} disabled={resetLoading}>
+                  {resetLoading ? (
+                    <>
+                      <Ico className="lg-spin"><LuLoaderCircle /></Ico>
+                      <span>جاري الإرسال...</span>
+                    </>
+                  ) : (
+                    <span>إرسال الطلب</span>
+                  )}
                 </button>
               </div>
             </div>
@@ -457,75 +962,110 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
         </div>
       )}
 
-      {/* ✅ Modal الضيف */}
+      {/* نافذة الدخول كضيف */}
       {showGuestModal && guestPhase !== 'approved' && (
-        <div className="fixed inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => { if (guestPhase !== 'waiting') closeGuestModal(); }}>
-          <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-md w-full border border-emerald-200 dark:border-emerald-500/30 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-2xl font-bold text-center text-emerald-600 dark:text-emerald-400 mb-4">
-              🎥 الدخول كضيف
-            </h3>
+        <div
+          className="lg-overlay fixed inset-0 flex items-center justify-center"
+          onClick={() => { if (guestCanClose) closeGuestModal(); }}
+        >
+          <div
+            className="lg-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lg-guest-title"
+            tabIndex={-1}
+            ref={guestDialogRef}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="lg-dialog-head">
+              <span className="lg-dialog-ico"><LuVideo /></span>
+              <h3 className="lg-dialog-title" id="lg-guest-title">الدخول كضيف</h3>
+              {guestCanClose && (
+                <button type="button" className="lg-close" onClick={closeGuestModal} aria-label="إغلاق">
+                  <Ico><LuX /></Ico>
+                </button>
+              )}
+            </div>
 
             {guestPhase === 'form' && (
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-sm mb-1 text-slate-700 dark:text-gray-300">رقم الحصة</label>
-                  <input type="text" inputMode="numeric" dir="ltr"
-                    value={guestCode} onChange={(e) => setGuestCode(e.target.value)}
-                    placeholder="مثال: 123456"
-                    className="w-full bg-slate-50 dark:bg-gray-800 p-3 border border-gray-300 dark:border-gray-600 rounded-xl text-center text-lg tracking-widest text-slate-900 dark:text-white outline-none focus:border-emerald-500" />
+              <div className="lg-stack">
+                <Field
+                  id="lg-guest-code"
+                  label="رقم الحصة"
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={guestCode}
+                  onChange={(e) => setGuestCode(e.target.value)}
+                  autoComplete="off"
+                  maxLength={20}
+                />
+                <Field
+                  id="lg-guest-name"
+                  label="اسمك"
+                  type="text"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  autoComplete="off"
+                  maxLength={60}
+                />
+
+                <div className="lg-notice">
+                  <Ico><LuTriangleAlert /></Ico>
+                  <span>الضيف لا يستطيع التحدث أو فتح الكاميرا أو استخدام الدردشة. يمكنك الاستماع فقط ثم الخروج.</span>
                 </div>
-                <div>
-                  <label className="block text-sm mb-1 text-slate-700 dark:text-gray-300">اسمك</label>
-                  <input type="text" value={guestName} onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="اكتب اسمك"
-                    className="w-full bg-slate-50 dark:bg-gray-800 p-3 border border-gray-300 dark:border-gray-600 rounded-xl text-right text-slate-900 dark:text-white outline-none focus:border-emerald-500" />
-                </div>
-                <div className="bg-amber-50 dark:bg-amber-500/10 p-3 rounded-xl border border-amber-200 dark:border-amber-500/20 text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-                  ⚠️ الضيف لا يستطيع التحدث أو فتح الكاميرا أو استخدام الدردشة. يمكنك الاستماع فقط والخروج.
-                </div>
-                {guestError && <p className="text-red-500 text-sm text-center">{guestError}</p>}
-                <div className="flex gap-3 pt-1">
-                  <button onClick={closeGuestModal}
-                    className="flex-1 py-2 bg-gray-200 dark:bg-gray-700 rounded-xl text-slate-800 dark:text-white">إلغاء</button>
-                  <button onClick={submitGuestRequest} disabled={guestLoading}
-                    className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl disabled:opacity-60">
-                    {guestLoading ? 'جاري الإرسال...' : 'إرسال الطلب'}
+
+                {guestError && (
+                  <div className="lg-alert" role="alert">
+                    <Ico><LuCircleAlert /></Ico>
+                    <span>{guestError}</span>
+                  </div>
+                )}
+
+                <div className="lg-actions">
+                  <button type="button" className="lg-btn lg-btn-quiet" onClick={closeGuestModal}>إلغاء</button>
+                  <button type="button" className="lg-btn lg-btn-primary" onClick={submitGuestRequest} disabled={guestLoading}>
+                    {guestLoading ? (
+                      <>
+                        <Ico className="lg-spin"><LuLoaderCircle /></Ico>
+                        <span>جاري الإرسال...</span>
+                      </>
+                    ) : (
+                      <span>إرسال الطلب</span>
+                    )}
                   </button>
                 </div>
               </div>
             )}
 
             {guestPhase === 'waiting' && (
-              <div className="text-center space-y-3 py-4">
-                <div className="text-5xl animate-pulse">⏳</div>
-                <p className="text-slate-700 dark:text-gray-200">تم إرسال طلبك للمعلم. بانتظار الموافقة...</p>
-                <button onClick={closeGuestModal}
-                  className="text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline">إلغاء الطلب</button>
+              <div className="lg-state">
+                <span className="lg-state-ico is-wait"><LuClock /></span>
+                <p>تم إرسال طلبك للمعلم. بانتظار الموافقة...</p>
+                <button type="button" className="lg-link" onClick={closeGuestModal}>إلغاء الطلب</button>
               </div>
             )}
 
             {guestPhase === 'rejected' && (
-              <div className="text-center space-y-3 py-4">
-                <div className="text-5xl">❌</div>
-                <p className="text-red-500">تم رفض طلب الدخول.</p>
-                <button onClick={closeGuestModal}
-                  className="bg-gray-200 dark:bg-gray-700 px-6 py-2 rounded-xl">إغلاق</button>
+              <div className="lg-state">
+                <span className="lg-state-ico is-bad"><LuCircleX /></span>
+                <p>تم رفض طلب الدخول.</p>
+                <button type="button" className="lg-btn lg-btn-quiet" onClick={closeGuestModal}>إغلاق</button>
               </div>
             )}
 
             {guestPhase === 'error' && (
-              <div className="text-center space-y-3 py-4">
-                <div className="text-5xl">⚠️</div>
-                <p className="text-red-500">{guestError}</p>
-                <button onClick={closeGuestModal}
-                  className="bg-gray-200 dark:bg-gray-700 px-6 py-2 rounded-xl">إغلاق</button>
+              <div className="lg-state">
+                <span className="lg-state-ico is-bad"><LuTriangleAlert /></span>
+                <p>{guestError}</p>
+                <button type="button" className="lg-btn lg-btn-quiet" onClick={closeGuestModal}>إغلاق</button>
               </div>
             )}
           </div>
         </div>
       )}
 
-      {/* ✅ الغرفة للضيف بعد الموافقة */}
+      {/* الغرفة للضيف بعد الموافقة */}
       {guestPhase === 'approved' && guestData && (
         <GuestRoom
           data={guestData}
