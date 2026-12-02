@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { FaExclamationTriangle } from 'react-icons/fa';
 import { createMessageRequest } from '../../services/messageRequests';
 import { MESSAGE_REQUEST_TYPES } from '../../constants';
+import { LuTriangleAlert } from 'react-icons/lu';
 
 const ReportModal = ({ isOpen, onClose, student, requesterId, requesterName }) => {
   const [reason, setReason] = useState('');
@@ -93,7 +94,7 @@ const ReportModal = ({ isOpen, onClose, student, requesterId, requesterName }) =
             />
           </div>
           <div className="bg-red-500/10 p-3 rounded-xl border border-red-500/20 text-xs text-red-300 leading-relaxed">
-            ⚠️ تنبيه هام: البلاغ قد يتسبب في إغلاق الحساب أو حظر الرقم نهائياً. إذا كنت ترى أن الحل الأمثل هو تقديم بلاغ فلا تتردد.
+            <LuTriangleAlert className="inline-block align-middle" /> تنبيه هام: البلاغ قد يتسبب في إغلاق الحساب أو حظر الرقم نهائياً. إذا كنت ترى أن الحل الأمثل هو تقديم بلاغ فلا تتردد.
           </div>
           <div className="flex gap-3 pt-2">
             <button onClick={handleSubmit} disabled={loading} className="flex-1 py-2 px-4 bg-red-600 hover:bg-red-700 rounded-xl text-white text-sm font-semibold transition">

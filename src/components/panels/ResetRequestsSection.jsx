@@ -19,6 +19,7 @@ import {
 import { createMessageRequest } from '../../services/messageRequests';
 import { fetchClassNames } from '../../utils/helpers';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuFileText, LuInfo, LuSearch, LuTriangleAlert } from 'react-icons/lu';
 
 const CLAIM_DURATION_MS = 10 * 60 * 1000;
 
@@ -75,7 +76,7 @@ const ResetRequestsSection = ({ user }) => {
       }
 
       if (claimedCount === 0) {
-        toast('لا توجد طلبات جديدة متاحة حالياً.', { icon: 'ℹ️' });
+        toast('لا توجد طلبات جديدة متاحة حالياً.', { icon: <LuInfo /> });
       } else {
         toast.success(`تم تحميل ${claimedCount} طلب جديد.`);
       }
@@ -147,7 +148,7 @@ const ResetRequestsSection = ({ user }) => {
         }
       });
 
-      toast.success(`✅ تمت الموافقة. سيتم إرسال البيانات إلى الرقم المسجل (${resolvedUser.phone}).`);
+      toast.success(`تمت الموافقة. سيتم إرسال البيانات إلى الرقم المسجل (${resolvedUser.phone}).`);
       closeModal();
     } catch (e) {
       toast.error('فشل: ' + e.message);
@@ -226,7 +227,7 @@ const ResetRequestsSection = ({ user }) => {
             </div>
 
             <div className="bg-gray-800/50 p-4 rounded-xl mb-4 space-y-1 text-sm">
-              <p className="text-cyan-200 font-bold mb-1">📝 البيانات المكتوبة في الطلب:</p>
+              <p className="text-cyan-200 font-bold mb-1"><LuFileText className="inline-block align-middle" /> البيانات المكتوبة في الطلب:</p>
               <p className="text-gray-300"><strong>الاسم:</strong> {selected.submittedName}</p>
               <p className="text-gray-300"><strong>الجنس:</strong> {selected.submittedGender}</p>
               <p className="text-gray-300"><strong>العمر:</strong> {selected.submittedAge}</p>
@@ -235,7 +236,7 @@ const ResetRequestsSection = ({ user }) => {
             </div>
 
             <div className="bg-gray-800/50 p-4 rounded-xl mb-4 space-y-1 text-sm">
-              <p className="text-green-200 font-bold mb-1">🔍 البيانات الفعلية من النظام (بالرقم التسلسلي):</p>
+              <p className="text-green-200 font-bold mb-1"><LuSearch className="inline-block align-middle" /> البيانات الفعلية من النظام (بالرقم التسلسلي):</p>
               {loadingUser ? (
                 <p className="text-gray-400 text-center py-3"><FaSpinner className="animate-spin inline me-2" /> جاري البحث...</p>
               ) : resolvedUser ? (
@@ -249,7 +250,7 @@ const ResetRequestsSection = ({ user }) => {
                   <p className="text-gray-300"><strong>الرقم التسلسلي:</strong> {resolvedUser.serialNumber}</p>
                 </>
               ) : (
-                <p className="text-red-300 text-center py-2">⚠️ الرقم التسلسلي المُدخل لا يطابق أي حساب في النظام — يمكنك الرفض فقط.</p>
+                <p className="text-red-300 text-center py-2"><LuTriangleAlert className="inline-block align-middle" /> الرقم التسلسلي المُدخل لا يطابق أي حساب في النظام — يمكنك الرفض فقط.</p>
               )}
             </div>
 
@@ -274,7 +275,7 @@ const ResetRequestsSection = ({ user }) => {
             {actionMode === 'approve' && (
               <div className="space-y-3">
                 <div className="bg-green-500/10 p-3 rounded-xl border border-green-500/30 text-xs text-green-200">
-                  ℹ️ سيتم تحديث بيانات الدخول في Firebase Auth، وإنشاء رسالة واتساب تُرسل إلى الرقم المسجل في النظام (<span dir="ltr">{resolvedUser?.phone}</span>).
+                  <LuInfo className="inline-block align-middle" /> سيتم تحديث بيانات الدخول في Firebase Auth، وإنشاء رسالة واتساب تُرسل إلى الرقم المسجل في النظام (<span dir="ltr">{resolvedUser?.phone}</span>).
                 </div>
                 <div className="flex gap-2">
                   <button onClick={handleApprove} disabled={submitting} className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg disabled:opacity-50">

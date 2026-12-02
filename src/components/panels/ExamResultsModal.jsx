@@ -9,6 +9,7 @@ import ExamManualCorrectionModal from './ExamManualCorrectionModal';
 import { EXAM_RESULT_STATUS } from '../../constants';
 import { downloadExcel, downloadPDFFromHTML } from '../../utils/exporters';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuCheck, LuCircleCheck, LuHourglass } from 'react-icons/lu';
 
 const formatDuration = (seconds) => {
   if (!seconds || seconds < 0) return '—';
@@ -79,7 +80,7 @@ const ExamResultsModal = ({ isOpen, onClose, exam, onEdit, onDelete }) => {
           <td style="text-align:center;font-family:monospace;">${escapeHtml(r.studentSerial || '—')}</td>
           <td style="text-align:center;">${r.timeTakenSeconds ? Math.floor(r.timeTakenSeconds / 60) + 'د ' + (r.timeTakenSeconds % 60) + 'ث' : '—'}</td>
           <td style="text-align:center;font-weight:bold;">${r.score || 0}/${total} (${pct}%)</td>
-          <td style="text-align:center;">${r.correctionStatus === 'pending_correction' ? '⏳ قيد التصحيح' : r.correctionStatus === 'manually_corrected' ? ' مصحح يدوياً' : '✓ تلقائي'}</td>
+          <td style="text-align:center;">${r.correctionStatus === 'pending_correction' ? 'قيد التصحيح' : r.correctionStatus === 'manually_corrected' ? ' مصحح يدوياً' : 'تلقائي'}</td>
         </tr>
       `;
     }).join('');
@@ -153,7 +154,7 @@ const ExamResultsModal = ({ isOpen, onClose, exam, onEdit, onDelete }) => {
 
   return (
     <>
-      {/* ✅ تم تعديل الحاوية الرئيسية لتكون بعرض الشاشة max-w-7xl */}
+      {/* تم تعديل الحاوية الرئيسية لتكون بعرض الشاشة max-w-7xl */}
       <div className="fixed inset-0 z-[100] bg-gray-950 overflow-y-auto overflow-x-hidden" dir="rtl">
         <div className="min-h-screen flex flex-col w-full max-w-7xl mx-auto px-2 md:px-6">
           
@@ -235,19 +236,19 @@ const ExamResultsModal = ({ isOpen, onClose, exam, onEdit, onDelete }) => {
                       if (status === EXAM_RESULT_STATUS.PENDING_CORRECTION) {
                         statusBadge = (
                           <span className="text-xs bg-yellow-500/20 text-yellow-300 px-2 py-0.5 rounded">
-                            ⏳ قيد التصحيح
+                            <LuHourglass className="inline-block align-middle" /> قيد التصحيح
                           </span>
                         );
                       } else if (status === EXAM_RESULT_STATUS.MANUALLY_CORRECTED) {
                         statusBadge = (
                           <span className="text-xs bg-green-500/20 text-green-300 px-2 py-0.5 rounded">
-                            ✅ مصحح يدوياً
+                            <LuCircleCheck className="inline-block align-middle" /> مصحح يدوياً
                           </span>
                         );
                       } else {
                         statusBadge = (
                           <span className="text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded">
-                            ✓ تلقائي
+                            <LuCheck className="inline-block align-middle" /> تلقائي
                           </span>
                         );
                       }
@@ -393,7 +394,7 @@ const ExamResultsModal = ({ isOpen, onClose, exam, onEdit, onDelete }) => {
                         <td style="text-align:center;font-family:monospace;">${escapeHtml(r.studentSerial || '—')}</td>
                         <td style="text-align:center;">${r.timeTakenSeconds ? Math.floor(r.timeTakenSeconds / 60) + 'د ' + (r.timeTakenSeconds % 60) + 'ث' : '—'}</td>
                         <td style="text-align:center;font-weight:bold;">${r.score || 0}/${total} (${pct}%)</td>
-                        <td style="text-align:center;">${r.correctionStatus === 'pending_correction' ? '⏳ قيد التصحيح' : r.correctionStatus === 'manually_corrected' ? '✅ مصحح يدوياً' : '✓ تلقائي'}</td>
+                        <td style="text-align:center;">${r.correctionStatus === 'pending_correction' ? 'قيد التصحيح' : r.correctionStatus === 'manually_corrected' ? 'مصحح يدوياً' : 'تلقائي'}</td>
                       </tr>`;
                     }).join('');
                     const html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><style>

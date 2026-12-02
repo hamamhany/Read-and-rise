@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { LuHourglass } from 'react-icons/lu';
 
 const parseDate = (val) => {
   if (!val) return null;
@@ -61,7 +62,7 @@ export const CountdownTimer = ({ targetDate }) => {
     return (
       <div className="text-center py-3">
         <span className="inline-block px-4 py-2 bg-gray-800/60 rounded-xl text-gray-400 text-sm border border-gray-700 fx-breathe">
-          ⏳ لا توجد حصة قادمة حالياً
+          <LuHourglass className="inline-block align-middle" /> لا توجد حصة قادمة حالياً
         </span>
       </div>
     );

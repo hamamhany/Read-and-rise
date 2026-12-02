@@ -6,6 +6,7 @@ import ExamManagerModal from '../components/panels/ExamManagerModal';
 import ExamTakingModal from '../components/panels/ExamTakingModal';
 import ExamResultsModal from '../components/panels/ExamResultsModal';
 import ExamAnswersDetailModal from '../components/panels/ExamAnswersDetailModal';
+import { LuSearch } from 'react-icons/lu';
 
 const Loading = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-950 text-gray-400">
@@ -18,7 +19,7 @@ const Loading = () => (
 
 const NotFound = ({ onBack }) => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-gray-950 text-gray-400 gap-4">
-    <div className="text-5xl">🔍</div>
+    <div className="text-5xl"><LuSearch className="inline-block align-middle" /></div>
     <div className="text-lg">لم يتم العثور على البيانات</div>
     <button onClick={onBack} className="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg">
       رجوع

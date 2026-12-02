@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { FaPen, FaCalendarAlt, FaUpload, FaSave, FaClock } from 'react-icons/fa';
 import { sanitizeInput, arabicToEnglishNumber, safeDate } from '../../utils/helpers';
+import { LuHourglass, LuPin } from 'react-icons/lu';
 
 export const AddAssignmentModal = ({
   isOpen,
@@ -136,7 +137,7 @@ export const AddAssignmentModal = ({
       if (!day) return true;
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      return day < today; // ✅ تم تعديلها لتسمح باختيار تاريخ اليوم
+      return day < today; // تم تعديلها لتسمح باختيار تاريخ اليوم
     };
 
     return (
@@ -428,7 +429,7 @@ export const AddAssignmentModal = ({
 
           {publishMode === 'now' && (
             <div className="p-4 text-center text-gray-300">
-              ⏳ سيتم نشر الواجب فوراً دون تأخير.
+              <LuHourglass className="inline-block align-middle" /> سيتم نشر الواجب فوراً دون تأخير.
             </div>
           )}
           {publishMode === 'schedule' && (
@@ -444,7 +445,7 @@ export const AddAssignmentModal = ({
           )}
           {publishMode === 'draft' && (
             <div className="p-4 text-center text-gray-400">
-              📌 سيتم حفظ الواجب كمسودة دون نشر، يمكنك نشره لاحقاً من لوحة التحكم.
+              <LuPin className="inline-block align-middle" /> سيتم حفظ الواجب كمسودة دون نشر، يمكنك نشره لاحقاً من لوحة التحكم.
             </div>
           )}
           {publishMode === 'delay' && (

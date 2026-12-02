@@ -45,7 +45,8 @@ export default function PerfModeSwitch() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const path = window.location.pathname.replace(/\/+$/, '');
-        setHidden(path !== '' || hasOpenOverlay());
+        // يختفي في شاشة الدخول (لأنها تعمل دائماً بكامل قوتها) وفي الصفحات الفرعية والنوافذ المنبثقة
+        setHidden(path !== '' || hasOpenOverlay() || !!document.querySelector('.lg-root'));
       });
     };
     check();
@@ -115,8 +116,8 @@ export default function PerfModeSwitch() {
         aria-label="طريقة عرض الموقع"
         className="w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 hover:scale-110 active:scale-95 text-white"
         style={{
-          background: 'linear-gradient(135deg, #6366f1, #4338ca)',
-          border: '2px solid #818cf8'
+          background: 'linear-gradient(135deg, #2a4a96, #172d60)',
+          border: '2px solid #5b84e0'
         }}
       >
         <FaTachometerAlt size={20} />

@@ -5,11 +5,12 @@ import { findChangeRequestsByCode, normalizeRequestCode } from '../../services/r
 import { approveStudentChanges, rejectStudentChanges } from '../../services/supervisor';
 import { PENDING_FIELD_LABELS } from '../../constants';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuZap } from 'react-icons/lu';
 
 const STATUS_UI = {
-  pending: { label: '⏳ بانتظار القرار', cls: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-200 border-yellow-300 dark:border-yellow-500/30' },
-  approved: { label: '✅ تمت الموافقة', cls: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200 border-green-300 dark:border-green-500/30' },
-  rejected: { label: '❌ تم الرفض', cls: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200 border-red-300 dark:border-red-500/30' }
+  pending: { label: 'بانتظار القرار', cls: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-200 border-yellow-300 dark:border-yellow-500/30' },
+  approved: { label: 'تمت الموافقة', cls: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-200 border-green-300 dark:border-green-500/30' },
+  rejected: { label: 'تم الرفض', cls: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200 border-red-300 dark:border-red-500/30' }
 };
 
 const fmtDate = (iso) => {
@@ -18,7 +19,7 @@ const fmtDate = (iso) => {
   return isNaN(d.getTime()) ? '—' : d.toLocaleString('ar-EG');
 };
 
-// 🔎 متابعة سير الطلبات: بحث برمز الطلب (REQ-1001) ثم الموافقة/الرفض كما يفعل المشرف
+// متابعة سير الطلبات: بحث برمز الطلب (REQ-1001) ثم الموافقة/الرفض كما يفعل المشرف
 const RequestTrackerSection = ({ user }) => {
   const confirm = useConfirm();
   const [code, setCode] = useState('');
@@ -50,7 +51,7 @@ const RequestTrackerSection = ({ user }) => {
     setProcessing(true);
     try {
       await approveStudentChanges(student.id, user.id, actorName);
-      toast.success('✅ تم اعتماد التعديلات وتطبيقها');
+      toast.success('تم اعتماد التعديلات وتطبيقها');
       setRejectionReason('');
       await search(request.code);
     } catch (e) { toast.error('فشل: ' + e.message); }
@@ -108,7 +109,7 @@ const RequestTrackerSection = ({ user }) => {
                 </div>
 
                 {request.accelerated && isPending && (
-                  <p className="text-xs text-orange-700 dark:text-orange-300">⚡ الطالب أرسل طلب تسريع لهذا الطلب.</p>
+                  <p className="text-xs text-orange-700 dark:text-orange-300"><LuZap className="inline-block align-middle" /> الطالب أرسل طلب تسريع لهذا الطلب.</p>
                 )}
 
                 <div className="space-y-2">

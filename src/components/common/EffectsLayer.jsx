@@ -1,5 +1,5 @@
 // src/components/common/EffectsLayer.jsx
-// ✨ طبقة المؤثرات: شاشة بداية + خلفية حية + جزيئات + توهّج المؤشر + شريط التمرير + تموّج الأزرار + إمالة 3D
+// طبقة المؤثرات: شاشة بداية + خلفية حية + جزيئات + توهّج المؤشر + شريط التمرير + تموّج الأزرار + إمالة 3D
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isLite } from '../../utils/perf';
@@ -66,7 +66,7 @@ const EffectsLayer = () => {
   const progressRef = useRef(null);
   const pointer = useRef({ x: -9999, y: -9999 });
 
-  // ⚡ الوضع الخفيف: بدون جزيئات ولا توهّج مؤشر (للأجهزة الضعيفة)
+  // الوضع الخفيف: بدون جزيئات ولا توهّج مؤشر (للأجهزة الضعيفة)
   const [lite, setLiteState] = useState(isLite());
   useEffect(() => {
     const onMode = (e) => setLiteState(e.detail === 'lite');
@@ -74,7 +74,7 @@ const EffectsLayer = () => {
     return () => window.removeEventListener('fx-mode-change', onMode);
   }, []);
 
-  /* ✦ الجزيئات المترابطة التي تتفاعل مع المؤشر */
+  /* الجزيئات المترابطة التي تتفاعل مع المؤشر */
   useEffect(() => {
     const canvas = canvasRef.current;
     if (lite || !canvas || prefersReducedMotion()) return undefined;
@@ -112,7 +112,7 @@ const EffectsLayer = () => {
       lastT = t;
       ctx.clearRect(0, 0, w, h);
       const light = document.documentElement.classList.contains('theme-light');
-      const rgb = light ? '79,70,229' : '196,181,253';
+      const rgb = light ? '31,58,122' : '240,198,92';
       const linkDist = 130;
       const { x: mx, y: my } = pointer.current;
 
@@ -183,7 +183,7 @@ const EffectsLayer = () => {
     };
   }, [lite]);
 
-  /* ✦ المؤشر: توهّج + إمالة 3D للبطاقات التي عليها data-fx-tilt */
+  /* المؤشر: توهّج + إمالة 3D للبطاقات التي عليها data-fx-tilt */
   useEffect(() => {
     const fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (!fine || lite) return undefined;
@@ -241,7 +241,7 @@ const EffectsLayer = () => {
     };
   }, [lite]);
 
-  /* ✦ شريط تقدّم التمرير */
+  /* شريط تقدّم التمرير */
   useEffect(() => {
     const bar = progressRef.current;
     if (!bar) return undefined;
@@ -261,7 +261,7 @@ const EffectsLayer = () => {
     };
   }, []);
 
-  /* ✦ تموّج الضغط على أي زر (لا يغيّر الأزرار نفسها) */
+  /* تموّج الضغط على أي زر (لا يغيّر الأزرار نفسها) */
   useEffect(() => {
     if (prefersReducedMotion()) return undefined;
 

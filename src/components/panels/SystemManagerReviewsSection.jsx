@@ -8,6 +8,7 @@ import { deleteUserCompletely } from '../../services/accountDeletion';
 import { sendPermanentBanMessage } from '../../utils/whatsapp';
 import { REVIEW_REQUEST_STATUS } from '../../constants';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuCircleCheck } from 'react-icons/lu';
 
 const SystemManagerReviewsSection = ({ user }) => {
   const confirm = useConfirm();
@@ -48,7 +49,7 @@ const SystemManagerReviewsSection = ({ user }) => {
       }
       await deleteUserCompletely(selected.targetId, { blacklistReason: selected.reason });
       await deleteDoc(doc(db, 'reviewRequests', selected.id));
-      toast.success('✅ تم حظر الطالب وحذف حسابه ومسح الطلب من السجلات');
+      toast.success('تم حظر الطالب وحذف حسابه ومسح الطلب من السجلات');
       setShowModal(false);
       setSelected(null);
     } catch (e) {
@@ -79,7 +80,7 @@ const SystemManagerReviewsSection = ({ user }) => {
 
       {reviews.length === 0 ? (
         <div className="bg-white dark:bg-black/20 p-4 rounded-xl border border-slate-200 dark:border-gray-700 text-center">
-          <p className="text-green-700 dark:text-green-300 text-sm">✅ لا توجد قرارات معلّقة تحتاج تدخلك حالياً.</p>
+          <p className="text-green-700 dark:text-green-300 text-sm"><LuCircleCheck className="inline-block align-middle" /> لا توجد قرارات معلّقة تحتاج تدخلك حالياً.</p>
           <p className="text-slate-500 dark:text-gray-500 text-xs mt-1">ستظهر هنا طلبات إغلاق الحسابات التي تحتاج قرارك النهائي.</p>
         </div>
       ) : (
@@ -99,7 +100,7 @@ const SystemManagerReviewsSection = ({ user }) => {
                     </p>
                     <p className="text-xs mt-1">
                       <span className={isApproved ? 'text-green-700 dark:text-green-400' : 'text-orange-700 dark:text-orange-400'}>
-                        {isApproved ? '✅ موافقة جماعية (4/4) — جاهز للتنفيذ' : '⚠️ تعارض أصوات (يحتاج قرارك)'}
+                        {isApproved ? 'موافقة جماعية (4/4) — جاهز للتنفيذ' : 'تعارض أصوات (يحتاج قرارك)'}
                       </span>
                     </p>
                   </div>

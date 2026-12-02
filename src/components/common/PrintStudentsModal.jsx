@@ -7,6 +7,7 @@ import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import toast from 'react-hot-toast';
 import { sortStudentsAlphabetically } from '../../utils/helpers';
 import { downloadExcel, downloadPDFFromHTML } from '../../utils/exporters';
+import { LuLightbulb } from 'react-icons/lu';
 
 const PrintStudentsModal = ({ isOpen, onClose, students }) => {
   const [notes, setNotes] = useState({});
@@ -95,7 +96,7 @@ const PrintStudentsModal = ({ isOpen, onClose, students }) => {
     }
     if (promises.length > 0) {
       await Promise.all(promises);
-      toast.success('تم حفظ الملاحظات ✓');
+      toast.success('تم حفظ الملاحظات');
     }
   };
 
@@ -275,7 +276,7 @@ const PrintStudentsModal = ({ isOpen, onClose, students }) => {
         </div>
 
         <p className="text-xs text-gray-500 text-center mt-3">
-          💡 سيتم حفظ الملاحظات تلقائياً قبل الطباعة أو التحميل
+          <LuLightbulb className="inline-block align-middle" /> سيتم حفظ الملاحظات تلقائياً قبل الطباعة أو التحميل
         </p>
       </div>
     </div>

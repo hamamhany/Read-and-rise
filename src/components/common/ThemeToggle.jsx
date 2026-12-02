@@ -100,10 +100,10 @@ export default function ThemeToggle() {
       className="theme-toggle-btn fixed bottom-5 left-5 z-[9999] w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-300 hover:scale-110 active:scale-95"
       style={{
         background: isLight
-          ? 'linear-gradient(135deg, #38bdf8, #0ea5e9)'
-          : 'linear-gradient(135deg, #1e293b, #0f172a)',
-        color: isLight ? '#ffffff' : '#fbbf24',
-        border: isLight ? '2px solid #0ea5e9' : '2px solid #334155',
+          ? 'linear-gradient(180deg, #f6d983, #e8b543)'
+          : 'linear-gradient(180deg, #111d38, #0a1224)',
+        color: isLight ? '#1b1405' : '#f0c65c',
+        border: isLight ? '2px solid #d09a22' : '2px solid #2a3a5e',
       }}
     >
       {isLight ? (

@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover" />
-    <meta name="theme-color" content="#1a1a2e" />
+    <meta name="theme-color" content="#0a1224" />
     <title>المنصة الإلكترونية - اقرآ وارتق</title>
 
-    <!-- ✨ يبقي الواجهة مخفية خلف شاشة البداية حتى تنتهي (مع حماية احتياطية 4 ثوانٍ) -->
+    <!-- يبقي الواجهة مخفية خلف شاشة البداية حتى تنتهي (مع حماية احتياطية 4 ثوانٍ) -->
     <script>
       (function () {
         var r = document.documentElement;
@@ -15,14 +15,11 @@
       })();
     </script>
 
-    <!-- ✅ Meta tags للـ PWA (مصححة - بدون تحذيرات) -->
+    <!-- Meta tags للـ PWA (مصححة - بدون تحذيرات) -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="اقرآ وارتق" />
-
-    <!-- أيقونة التبويب (favicon) - data URI يعمل دائماً -->
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='80' fill='%2300D2FF'>⟨▷⟩</text></svg>" />
 
     <!-- أيقونات PNG للمتصفحات (تبويب + قوائم) -->
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png" />
@@ -43,7 +40,7 @@
       * { margin: 0; padding: 0; box-sizing: border-box; }
       body {
         font-family: 'Cairo', 'Inter', sans-serif;
-        background: #0f0e1a;
+        background: #0a1224;
         min-height: 100vh;
         min-height: 100dvh;
         color: #fff;
@@ -59,13 +56,13 @@
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
       }
       .glass-glow {
-        background: rgba(108, 99, 255, 0.12);
+        background: rgba(42, 74, 150, 0.12);
         backdrop-filter: blur(20px) saturate(200%);
-        border: 1px solid rgba(108, 99, 255, 0.25);
-        box-shadow: 0 0 40px rgba(108, 99, 255, 0.15);
+        border: 1px solid rgba(42, 74, 150, 0.25);
+        box-shadow: 0 0 40px rgba(42, 74, 150, 0.15);
       }
       .btn-primary {
-        background: linear-gradient(135deg, #6c63ff, #8b7bff);
+        background: linear-gradient(135deg, #2a4a96, #3f63b8);
         border: none;
         padding: 12px 28px;
         border-radius: 50px;
@@ -73,11 +70,11 @@
         color: #fff;
         transition: all 0.3s ease;
         cursor: pointer;
-        box-shadow: 0 4px 20px rgba(108, 99, 255, 0.4);
+        box-shadow: 0 4px 20px rgba(42, 74, 150, 0.4);
       }
       .btn-primary:hover {
         transform: translateY(-2px) scale(1.03);
-        box-shadow: 0 8px 30px rgba(108, 99, 255, 0.6);
+        box-shadow: 0 8px 30px rgba(42, 74, 150, 0.6);
       }
       .input-glass {
         background: rgba(255, 255, 255, 0.06);
@@ -91,8 +88,8 @@
         transition: border 0.3s;
       }
       .input-glass:focus {
-        border-color: #6c63ff;
-        box-shadow: 0 0 0 4px rgba(108, 99, 255, 0.2);
+        border-color: #2a4a96;
+        box-shadow: 0 0 0 4px rgba(42, 74, 150, 0.2);
       }
       .container-center {
         display: flex;
@@ -103,7 +100,7 @@
         padding: 20px;
       }
       .bg-gradient-programming {
-        background: linear-gradient(135deg, #0f0e1a 0%, #1a1a3e 40%, #2d1b69 70%, #0f0e1a 100%);
+        background: linear-gradient(135deg, #0a1224 0%, #0f1c3d 40%, #172d60 70%, #0a1224 100%);
         background-size: 400% 400%;
         animation: gradientShift 12s ease infinite;
       }
@@ -123,7 +120,7 @@
         height: 100vh;
         height: 100dvh;
         z-index: 9999;
-        background-color: #0f0e1a;
+        background-color: #0a1224;
       }
     </style>
   </head>

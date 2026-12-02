@@ -152,7 +152,7 @@ const FEATURES = [
 const BrandPanel = () => {
   const ref = useRef(null);
 
-  // بقعة الضوء وحركة العمق تتبع المؤشر (للماوس فقط، وتتوقف في الوضع الخفيف)
+  // بقعة الضوء وحركة العمق تتبع المؤشر (للماوس فقط)
   useEffect(() => {
     const el = ref.current;
     if (!el || !window.matchMedia) return undefined;
@@ -173,7 +173,6 @@ const BrandPanel = () => {
     };
 
     const onMove = (e) => {
-      if (document.documentElement.classList.contains('fx-lite')) return;
       const r = el.getBoundingClientRect();
       nx = (e.clientX - r.left) / r.width;
       ny = (e.clientY - r.top) / r.height;
@@ -215,7 +214,7 @@ const BrandPanel = () => {
           {FEATURES.map((f, i) => (
             <li key={f.title} className="lg-feat lg-in" style={{ '--i': 4 + i }}>
               <span className="lg-feat-ico" aria-hidden="true">{f.icon}</span>
-              <div>
+              <div className="lg-feat-text">
                 <b>{f.title}</b>
                 <span>{f.text}</span>
               </div>
@@ -696,6 +695,9 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
   return (
     <div className="lg-root" dir="rtl">
       <main className="lg-form-panel">
+        <div className="lg-mobile-art" aria-hidden="true">
+          <BrandArt />
+        </div>
         <div className="lg-form-wrap">
           {/* شعار الجوال والآيباد */}
           <div className="lg-mobile-brand lg-in" style={{ '--i': 0 }}>

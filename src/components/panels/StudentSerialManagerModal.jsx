@@ -17,6 +17,7 @@ import {
 } from '../../services/classes';
 import { createMessageRequest } from '../../services/messageRequests';
 import { MESSAGE_REQUEST_TYPES } from '../../constants';
+import { LuHourglass, LuInfo, LuTriangleAlert } from 'react-icons/lu';
 
 const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
   const confirm = useConfirm();
@@ -57,7 +58,7 @@ const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
       const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       setResults(items);
       setHasSearched(true);
-      if (items.length === 0) toast('لا توجد نتائج مطابقة', { icon: 'ℹ️' });
+      if (items.length === 0) toast('لا توجد نتائج مطابقة', { icon: <LuInfo /> });
     } catch (e) {
       toast.error('فشل البحث: ' + e.message);
     } finally {
@@ -117,7 +118,7 @@ const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
         .filter(c => c.sectionId && !draftClasses.includes(c.id));
       setEligibleClassesForAdd(filtered);
       setShowAddClassModal(true);
-      if (filtered.length === 0) toast('لا توجد شعب متوافقة متاحة للإضافة', { icon: '⚠️' });
+      if (filtered.length === 0) toast('لا توجد شعب متوافقة متاحة للإضافة', { icon: <LuTriangleAlert /> });
     } catch (e) {
       toast.error('فشل التحميل: ' + e.message);
     }
@@ -133,7 +134,7 @@ const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
     setSelectedNewClassId('');
   };
 
-  // ✅ حفظ التعديلات — طلب يروح للطالب للموافقة (بدل المدير)
+  // حفظ التعديلات — طلب يروح للطالب للموافقة (بدل المدير)
   const saveClassChanges = async () => {
     if (draftClasses.length === 0) return toast.error('يجب أن يبقى للطالب شعبة واحدة على الأقل');
     if (!hasChanges) return;
@@ -152,7 +153,7 @@ const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
         requestedBy: user.id,
         requestedByName: user.name || user.username || 'مشرف'
       });
-      toast.success('✅ تم إرسال طلب تعديل الشعب للطالب للموافقة. سيظهر له إشعار فوراً.');
+      toast.success('تم إرسال طلب تعديل الشعب للطالب للموافقة. سيظهر له إشعار فوراً.');
       setStudentClasses(draftClasses);
     } catch (e) {
       toast.error('فشل: ' + e.message);
@@ -161,7 +162,7 @@ const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
     }
   };
 
-  // ✅ إعادة تعيين الباسورد — تبقى للمدير (لم تتغير)
+  // إعادة تعيين الباسورد — تبقى للمدير (لم تتغير)
   const handleResetInfo = async () => {
     const ok = await confirm(
       'إعادة تعيين معلومات الطالب',
@@ -191,7 +192,7 @@ const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
         }
       });
 
-      toast.success('✅ تم إرسال طلب إعادة التعيين للمدير للموافقة');
+      toast.success('تم إرسال طلب إعادة التعيين للمدير للموافقة');
     } catch (e) {
       toast.error('فشل: ' + e.message);
     } finally {
@@ -331,7 +332,7 @@ const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
 
                   {internalStudent.pendingClassChangeStatus === PENDING_CLASS_CHANGE_STATUS.PENDING && (
                     <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-xs text-amber-200">
-                      ⏳ يوجد طلب تعديل شعب معلّق بانتظار رد الطالب. لا يمكن إرسال طلب جديد حتى يرد.
+                      <LuHourglass className="inline-block align-middle" /> يوجد طلب تعديل شعب معلّق بانتظار رد الطالب. لا يمكن إرسال طلب جديد حتى يرد.
                     </div>
                   )}
 

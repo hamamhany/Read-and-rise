@@ -10,6 +10,7 @@ import { getExamResults, saveManualCorrections } from '../../services/exams';
 import { sendExamCorrectionNotification } from '../../utils/notifications';
 import { useConfirm } from '../common/ConfirmContext';
 import { EXAM_RESULT_STATUS } from '../../constants';
+import { LuFileText, LuHourglass, LuInfo, LuTriangleAlert } from 'react-icons/lu';
 
 const ExamManualCorrectionModal = ({ isOpen, onClose, exam }) => {
   const confirm = useConfirm();
@@ -63,7 +64,7 @@ const ExamManualCorrectionModal = ({ isOpen, onClose, exam }) => {
     const newMarks = { ...marks, [questionId]: isCorrect };
     setMarks(newMarks);
 
-    // ✅ حفظ فوري في السحابة
+    // حفظ فوري في السحابة
     try {
       await updateDoc(doc(db, 'examResults', selectedResult.id), {
         [`pendingCorrections.${questionId}`]: isCorrect
@@ -196,7 +197,7 @@ const ExamManualCorrectionModal = ({ isOpen, onClose, exam }) => {
                         <div className="flex flex-wrap gap-2 mt-1">
                           {isPending && (
                             <span className="text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded border border-red-500/30">
-                              ⏳ بحاجة لتصحيح
+                              <LuHourglass className="inline-block align-middle" /> بحاجة لتصحيح
                             </span>
                           )}
                           {!isPending && status === EXAM_RESULT_STATUS.MANUALLY_CORRECTED && (
@@ -206,7 +207,7 @@ const ExamManualCorrectionModal = ({ isOpen, onClose, exam }) => {
                           )}
                           {hasDraft && isPending && (
                             <span className="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded border border-amber-500/30">
-                              📝 {Object.keys(r.pendingCorrections).length} مسودة
+                              <LuFileText className="inline-block align-middle" /> {Object.keys(r.pendingCorrections).length} مسودة
                             </span>
                           )}
                         </div>
@@ -250,7 +251,7 @@ const ExamManualCorrectionModal = ({ isOpen, onClose, exam }) => {
 
         <div className="flex-1 p-4 space-y-4">
           <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-3 text-xs text-blue-200">
-            ℹ️ لكل سؤال اختر "صح" أو "خطأ" حسب إجابة الطالب. يتم حفظ اختيارك تلقائياً في السحابة. عند الضغط على "حفظ التصحيح" يتم تثبيت العلامة وإرسال إشعار للطالب.
+            <LuInfo className="inline-block align-middle" /> لكل سؤال اختر "صح" أو "خطأ" حسب إجابة الطالب. يتم حفظ اختيارك تلقائياً في السحابة. عند الضغط على "حفظ التصحيح" يتم تثبيت العلامة وإرسال إشعار للطالب.
           </div>
 
           {(exam.questions || []).map((q, idx) => {
@@ -301,7 +302,7 @@ const ExamManualCorrectionModal = ({ isOpen, onClose, exam }) => {
                     })}
                     {!studentAnswer && (
                       <p className="text-xs text-red-300 bg-red-500/10 p-2 rounded border border-red-500/30">
-                        ⚠️ لم يجب الطالب على هذا السؤال
+                        <LuTriangleAlert className="inline-block align-middle" /> لم يجب الطالب على هذا السؤال
                       </p>
                     )}
                   </div>

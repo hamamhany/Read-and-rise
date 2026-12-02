@@ -19,6 +19,7 @@ import { createMessageRequest } from '../../services/messageRequests';
 import { CLASS_GENDER, MESSAGE_REQUEST_TYPES } from '../../constants';
 import { fetchClassNames } from '../../utils/helpers';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuTriangleAlert } from 'react-icons/lu';
 
 const ClassesManagerModal = ({ isOpen, onClose, user }) => {
   const confirm = useConfirm();
@@ -36,7 +37,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
   const [newGender, setNewGender] = useState(CLASS_GENDER.MIXED);
   const [submitting, setSubmitting] = useState(false);
 
-  // ✅ حالات تغيير الجنس
+  // حالات تغيير الجنس
   const [showGenderChangeModal, setShowGenderChangeModal] = useState(false);
   const [genderChangeClass, setGenderChangeClass] = useState(null);
   const [newGenderForChange, setNewGenderForChange] = useState('');
@@ -58,7 +59,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
       }
       setClassVisibility(visibility);
 
-      // ✅ حذف فوري من السيرفر لأي شعبة قديمة بدون قسم
+      // حذف فوري من السيرفر لأي شعبة قديمة بدون قسم
       const removed = await purgeClassesWithoutSection();
       if (removed > 0) toast.success(`تم حذف ${removed} شعبة قديمة بدون قسم`);
 
@@ -124,7 +125,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
     if (!ok) return;
 
     try {
-      // ✅ إنشاء طلب للمدير
+      // إنشاء طلب للمدير
       await createMessageRequest({
         type: MESSAGE_REQUEST_TYPES.CLASS_DELETE,
         targetType: 'class',
@@ -142,7 +143,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
     }
   };
 
-  // ✅ فتح مودال تغيير الجنس
+  // فتح مودال تغيير الجنس
   const openGenderChange = (cls) => {
     setGenderChangeClass(cls);
     setNewGenderForChange(cls.gender || CLASS_GENDER.MIXED);
@@ -150,7 +151,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
     setShowGenderChangeModal(true);
   };
 
-  // ✅ التحقق عند تغيير الجنس
+  // التحقق عند تغيير الجنس
   const handleGenderChange = async () => {
     if (!genderChangeClass) return;
     if (newGenderForChange === genderChangeClass.gender) {
@@ -172,7 +173,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
     }
   };
 
-  // ✅ إرسال طلب تغيير الجنس للمدير
+  // إرسال طلب تغيير الجنس للمدير
   const submitGenderChangeRequest = async (transfers) => {
     try {
       await createMessageRequest({
@@ -295,7 +296,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
                   {allowedGenders.includes(CLASS_GENDER.MIXED) && <option value={CLASS_GENDER.MIXED}>مختلطة</option>}
                 </select>
                 <p className="text-[10px] text-amber-300 mt-1">
-                  ⚠️ {newGender === CLASS_GENDER.MALE ? 'لن يُقبل أي طالب غير ذكر'
+                  <LuTriangleAlert className="inline-block align-middle" /> {newGender === CLASS_GENDER.MALE ? 'لن يُقبل أي طالب غير ذكر'
                       : newGender === CLASS_GENDER.FEMALE ? 'لن تُقبل أي طالبة غير أنثى'
                       : 'المختلطة لا تقبل الذكور فوق 12 عام'}
                 </p>
@@ -387,7 +388,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
         )}
       </div>
 
-      {/* ✅ مودال تغيير جنس الشعبة */}
+      {/* مودال تغيير جنس الشعبة */}
       {showGenderChangeModal && genderChangeClass && (
         <div className="fixed inset-0 bg-black/90 z-[80] flex items-center justify-center p-4" onClick={() => !checkingAffected && setShowGenderChangeModal(false)}>
           <div className="bg-gray-900 p-6 rounded-2xl max-w-lg w-full border border-purple-500/30 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
@@ -420,7 +421,7 @@ const ClassesManagerModal = ({ isOpen, onClose, user }) => {
             ) : (
               <div>
                 <div className="bg-amber-500/10 border border-amber-500/30 p-3 rounded-xl mb-3">
-                  <p className="text-amber-200 text-sm font-bold mb-2">⚠️ طلاب متضررين ({affectedStudents.length}):</p>
+                  <p className="text-amber-200 text-sm font-bold mb-2"><LuTriangleAlert className="inline-block align-middle" /> طلاب متضررين ({affectedStudents.length}):</p>
                   <div className="space-y-1 max-h-40 overflow-y-auto">
                     {affectedStudents.map(s => (
                       <p key={s.id} className="text-xs text-gray-200">

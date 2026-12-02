@@ -20,9 +20,10 @@ import {
 import { CLASS_GENDER } from '../../constants';
 import { sanitizeInput, arabicToEnglishNumber, getNextLessonFromTimes } from '../../utils/helpers';
 import { useConfirm, usePrompt } from '../common/ConfirmContext';
+import { LuFolderOpen, LuPackage } from 'react-icons/lu';
 
 /**
- * ✅ إدارة الأقسام — تحميل كسول (Lazy Loading)
+ * إدارة الأقسام — تحميل كسول (Lazy Loading)
  *  - عند الفتح: الأقسام الرئيسية فقط.
  *  - عند الدخول لقسم: أقسامه الفرعية وشعبه فقط (ويُخزَّن مؤقتاً لحين الإغلاق).
  *  - لا تُقرأ ملفات الطلاب إلا عند فتح تفاصيل شعبة أو التحقق من حذفها.
@@ -219,7 +220,7 @@ const SectionsManagerModal = ({ isOpen, onClose, user, onCountChange, mode = 'ma
     if (!clean) return toast.error('اسم القسم مطلوب');
     try {
       await createSection({ name: clean, createdBy: user?.id, parentId: currentId });
-      toast.success('✅ تم إنشاء القسم');
+      toast.success('تم إنشاء القسم');
       await reloadView();
     } catch (err) {
       toast.error('فشل: ' + err.message);
@@ -236,7 +237,7 @@ const SectionsManagerModal = ({ isOpen, onClose, user, onCountChange, mode = 'ma
     if (clean === current.name) return;
     try {
       await renameSection(current.id, clean);
-      toast.success('✅ تم تعديل الاسم');
+      toast.success('تم تعديل الاسم');
       setPath(prev => prev.map(s => s.id === current.id ? { ...s, name: clean } : s));
       await reloadView();
     } catch (err) {
@@ -261,7 +262,7 @@ const SectionsManagerModal = ({ isOpen, onClose, user, onCountChange, mode = 'ma
     if (!ok) return;
     try {
       await deleteSectionMergingIntoParent(current.id);
-      toast.success('✅ تم حذف القسم ونقل محتواه إلى القسم الأب');
+      toast.success('تم حذف القسم ونقل محتواه إلى القسم الأب');
       setPath(prev => prev.slice(0, -1));
       setCache({});
       setLoading(true);
@@ -299,7 +300,7 @@ const SectionsManagerModal = ({ isOpen, onClose, user, onCountChange, mode = 'ma
         createdBy: user?.id || '',
         createdByName: user?.name || user?.username || ''
       });
-      toast.success(`✅ تم إنشاء الشعبة — المعلم: ${teacherLabel(teacher)}`);
+      toast.success(`تم إنشاء الشعبة — المعلم: ${teacherLabel(teacher)}`);
       setClassName('');
       setTeacherSerial('');
       setShowClassForm(false);
@@ -363,7 +364,7 @@ const SectionsManagerModal = ({ isOpen, onClose, user, onCountChange, mode = 'ma
           return toast.error('الشعبة موجودة في هذا القسم أصلاً');
         }
         await moveClassToSection(moveMode.item.id, targetSectionId);
-        toast.success(`✅ تم نقل الشعبة إلى: ${targetName}`);
+        toast.success(`تم نقل الشعبة إلى: ${targetName}`);
       } else {
         if (targetSectionId === moveMode.sectionId) {
           return toast.error('لا يمكن النقل إلى نفس القسم');
@@ -372,7 +373,7 @@ const SectionsManagerModal = ({ isOpen, onClose, user, onCountChange, mode = 'ma
           return toast.error('لا يمكن نقل المحتوى إلى قسم يقع داخل نفس القسم');
         }
         await moveSectionContentToSection(moveMode.sectionId, targetSectionId);
-        toast.success(`✅ تم نقل محتوى القسم إلى: ${targetName}`);
+        toast.success(`تم نقل محتوى القسم إلى: ${targetName}`);
       }
       setMoveMode(null);
       await reloadView();
@@ -437,7 +438,7 @@ const SectionsManagerModal = ({ isOpen, onClose, user, onCountChange, mode = 'ma
         byName: user?.name || user?.username || '',
         reason: sanitizeInput(changeReason)
       });
-      toast.success('✅ تم تغيير المعلم وإبلاغ المدير لإرسال الإشعارات');
+      toast.success('تم تغيير المعلم وإبلاغ المدير لإرسال الإشعارات');
       setChangeFor(null);
       closeDetails();
       await loadSection(currentId, { force: true });
@@ -536,9 +537,9 @@ const SectionsManagerModal = ({ isOpen, onClose, user, onCountChange, mode = 'ma
           <div className="px-5 py-3 border-b border-gray-700 bg-blue-900/30 flex flex-wrap items-center justify-between gap-3">
             <div className="text-sm text-blue-200 min-w-0">
               {moveMode.type === 'class' ? (
-                <>📦 وضع نقل الشعبة: <strong className="text-blue-100">"{moveMode.item.name}"</strong> — تنقّل للقسم المطلوب ثم اضغط "نقل هنا"</>
+                <><LuPackage className="inline-block align-middle" /> وضع نقل الشعبة: <strong className="text-blue-100">"{moveMode.item.name}"</strong> — تنقّل للقسم المطلوب ثم اضغط "نقل هنا"</>
               ) : (
-                <>📂 وضع نقل محتوى القسم: <strong className="text-blue-100">"{moveMode.sectionName}"</strong> — تنقّل للقسم المطلوب ثم اضغط "نقل هنا"</>
+                <><LuFolderOpen className="inline-block align-middle" /> وضع نقل محتوى القسم: <strong className="text-blue-100">"{moveMode.sectionName}"</strong> — تنقّل للقسم المطلوب ثم اضغط "نقل هنا"</>
               )}
             </div>
             <div className="flex gap-2 flex-wrap">

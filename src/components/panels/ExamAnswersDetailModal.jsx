@@ -1,5 +1,6 @@
 import React from 'react';
 import { FaTimes, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
+import { LuHourglass, LuTriangleAlert } from 'react-icons/lu';
 
 const formatDuration = (seconds) => {
   if (!seconds || seconds < 0) return '—';
@@ -77,7 +78,7 @@ const ExamAnswersDetailModal = ({ isOpen, onClose, result, exam, viewerMode = 't
                     {ans.isCorrect === false && <FaTimesCircle className="text-red-400 text-xl flex-shrink-0" />}
                     {ans.isCorrect === null && (
                       <span className="text-xs bg-yellow-500/20 text-yellow-300 px-2 py-0.5 rounded flex-shrink-0">
-                        ⏳ قيد التصحيح
+                        <LuHourglass className="inline-block align-middle" /> قيد التصحيح
                       </span>
                     )}
                   </div>
@@ -117,7 +118,7 @@ const ExamAnswersDetailModal = ({ isOpen, onClose, result, exam, viewerMode = 't
 
                     {!ans.studentAnswer && (
                       <p className="text-xs text-red-300 bg-red-500/10 p-2 rounded border border-red-500/30">
-                        ⚠️ لم يجب الطالب على هذا السؤال
+                        <LuTriangleAlert className="inline-block align-middle" /> لم يجب الطالب على هذا السؤال
                       </p>
                     )}
                   </div>

@@ -13,6 +13,7 @@ import { issueWarning } from '../../services/warnings';
 import { getActiveWarnings } from '../../utils/helpers';
 import { sendNotificationToTeacher } from '../../utils/notifications';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuInfo, LuMegaphone, LuTriangleAlert } from 'react-icons/lu';
 
 const CLAIM_DURATION_MS = 10 * 60 * 1000;
 
@@ -28,7 +29,7 @@ const ReportsReviewSection = ({ user }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [hasEverLoaded, setHasEverLoaded] = useState(false);
 
-  // ✅ استعلام بسيط جداً — type فقط (فهرس تلقائي)
+  // استعلام بسيط جداً — type فقط (فهرس تلقائي)
   //    الفلترة (reportStatus / claimedBy) من جهة العميل — يتجنب مشاكل الفهارس
   useEffect(() => {
     const q = query(
@@ -49,7 +50,7 @@ const ReportsReviewSection = ({ user }) => {
   const loadReports = async () => {
     setIsLoading(true);
     try {
-      // ✅ استعلام بسيط — type فقط
+      // استعلام بسيط — type فقط
       const snap = await getDocs(
         query(collection(db, 'messageRequests'), where('type', '==', 'report'))
       );
@@ -97,7 +98,7 @@ const ReportsReviewSection = ({ user }) => {
 
       setHasEverLoaded(true);
       if (claimedCount === 0) {
-        toast('لا توجد بلاغات جديدة متاحة حالياً.', { icon: 'ℹ️' });
+        toast('لا توجد بلاغات جديدة متاحة حالياً.', { icon: <LuInfo /> });
       } else {
         toast.success(`تم تحميل ${claimedCount} بلاغ جديد.`);
       }
@@ -136,7 +137,7 @@ const ReportsReviewSection = ({ user }) => {
       if (selected.requestedBy) {
         await sendNotificationToTeacher(
           selected.requestedBy,
-          '📢 تحديث بشأن بلاغك',
+          'تحديث بشأن بلاغك',
           `تمت مراجعة بلاغك ضد الطالب (${selected.targetName}). الإجراء المتخذ: ${actionMessage}`,
           'report_update',
           selected.id
@@ -163,7 +164,7 @@ const ReportsReviewSection = ({ user }) => {
         payload: { description: description.trim() }
       });
       await resolveReport('تم حفظ وإرسال تنبيه تحذيري للطالب');
-      toast.success('✅ تم حفظ التنبيه التحذيري');
+      toast.success('تم حفظ التنبيه التحذيري');
       closeModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setIsSubmitting(false); }
@@ -186,7 +187,7 @@ const ReportsReviewSection = ({ user }) => {
         payload: { warningNumber: result.warningNumber, description: description.trim() }
       });
       await resolveReport(`تم إصدار الإنذار رقم ${result.warningNumber} للطالب`);
-      toast.success(`✅ تم إصدار الإنذار رقم ${result.warningNumber} وحفظه للإرسال`);
+      toast.success(`تم إصدار الإنذار رقم ${result.warningNumber} وحفظه للإرسال`);
       closeModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setIsSubmitting(false); }
@@ -208,7 +209,7 @@ const ReportsReviewSection = ({ user }) => {
         createdByName: user.name || user.username || 'مشرف'
       });
       await resolveReport('تم تحويل الطالب لطلب إغلاق الحساب وحظره نهائياً (بانتظار التصويت)');
-      toast.success('✅ تم إنشاء طلب إغلاق الحساب — سيُرسل إلى 4 مشرفين للتصويت');
+      toast.success('تم إنشاء طلب إغلاق الحساب — سيُرسل إلى 4 مشرفين للتصويت');
       closeModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setIsSubmitting(false); }
@@ -315,10 +316,10 @@ const ReportsReviewSection = ({ user }) => {
             {!actionMode && (
               <div className="space-y-3">
                 <button onClick={() => setActionMode('notice')} className="w-full p-3 bg-yellow-600/20 hover:bg-yellow-600/30 border border-yellow-500/40 rounded-xl text-yellow-200 text-sm">
-                  📢 تنبيه تحذيري (أخف من الإنذار)
+                  <LuMegaphone className="inline-block align-middle" /> تنبيه تحذيري (أخف من الإنذار)
                 </button>
                 <button onClick={() => setActionMode('warning')} className="w-full p-3 bg-orange-600/20 hover:bg-orange-600/30 border border-orange-500/40 rounded-xl text-orange-200 text-sm">
-                  ⚠️ إصدار إنذار رسمي
+                  <LuTriangleAlert className="inline-block align-middle" /> إصدار إنذار رسمي
                 </button>
                 <button onClick={() => setActionMode('closure')} className="w-full p-3 bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 rounded-xl text-red-200 text-sm">
                   <FaBan className="inline me-2" /> إغلاق الحساب وحظر الرقم نهائياً (يحتاج موافقة 4 مشرفين)
@@ -346,7 +347,7 @@ const ReportsReviewSection = ({ user }) => {
               <div className="space-y-3">
                 <div className="bg-amber-500/10 p-3 rounded-lg border border-amber-500/30 text-xs text-amber-200">
                   عدد الإنذارات النشطة الحالي: <strong>{selectedActiveWarnings.length}</strong> / 3
-                  {selectedActiveWarnings.length >= 3 && <p className="text-red-300 mt-1">⚠️ الطالب لديه 3 إنذارات نشطة. استخدم خيار الإغلاق.</p>}
+                  {selectedActiveWarnings.length >= 3 && <p className="text-red-300 mt-1"><LuTriangleAlert className="inline-block align-middle" /> الطالب لديه 3 إنذارات نشطة. استخدم خيار الإغلاق.</p>}
                 </div>
                 <label className="text-sm text-gray-300">سبب الإنذار (سيُرسل لولي الأمر)</label>
                 <textarea className="w-full bg-gray-800 text-right p-3 border border-gray-600 rounded-lg text-white resize-none h-28" placeholder="اكتب السبب بالعربية الفصحى..." value={description} onChange={e => setDescription(e.target.value)} />
@@ -362,7 +363,7 @@ const ReportsReviewSection = ({ user }) => {
             {actionMode === 'closure' && (
               <div className="space-y-3">
                 <div className="bg-red-500/10 p-3 rounded-lg border border-red-500/30 text-xs text-red-200">
-                  ⚠️ هذا القرار سيُرسل إلى 4 مشرفين آخرين للتصويت. لا يُنفذ فوراً.
+                  <LuTriangleAlert className="inline-block align-middle" /> هذا القرار سيُرسل إلى 4 مشرفين آخرين للتصويت. لا يُنفذ فوراً.
                 </div>
                 <label className="text-sm text-gray-300">سبب الإغلاق (بالعربية الفصحى)</label>
                 <textarea className="w-full bg-gray-800 text-right p-3 border border-gray-600 rounded-lg text-white resize-none h-32" placeholder="اكتب السبب بالتفصيل..." value={closureReason} onChange={e => setClosureReason(e.target.value)} />

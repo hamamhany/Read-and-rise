@@ -18,8 +18,8 @@ export default defineConfig({
         dir: 'rtl',
         start_url: '/',
         scope: '/',
-        theme_color: '#7c3aed',
-        background_color: '#0f172a',
+        theme_color: '#0a1224',
+        background_color: '#0a1224',
         display: 'standalone',
         icons: [
           {

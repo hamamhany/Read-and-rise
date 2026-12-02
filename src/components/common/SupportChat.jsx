@@ -26,6 +26,7 @@ import {
   BotAvatar, SupportAvatar, SupervisorAvatar, MessageAvatar, TypingBubble, ChatComposer,
   playIncomingSound, prepareIncomingSound, RichText
 } from './ChatParts';
+import { LuHourglass, LuLock, LuMail, LuPencil, LuPhone, LuPin, LuSmartphone, LuTriangleAlert, LuX } from 'react-icons/lu';
 
 const TYPING_TTL_MS = 5000;
 const TYPING_PING_MS = 3000;
@@ -217,7 +218,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
     return () => { cancelled = true; clearTimeout(timer); };
   }, [lastMsgId, ticket?.status, ticket?.assignedSupervisorId, ticketId, viewerMode, user.id, user.role, aiEnabled, user.name, user.username, user.gender]);
 
-  // ✅ حماية: المدير ما يقدر يفتح دردشة ليس فيها مشرف بشري ولا محوّلة ولا بلاغ
+  // حماية: المدير ما يقدر يفتح دردشة ليس فيها مشرف بشري ولا محوّلة ولا بلاغ
   if (
     ticket &&
     viewerMode === 'manager' &&
@@ -229,7 +230,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
     return (
       <div className="fixed inset-0 bg-black/90 z-[70] flex items-center justify-center p-4" onClick={onClose}>
         <div className="bg-gray-900 p-6 rounded-2xl max-w-sm text-center border border-red-500/30" onClick={e => e.stopPropagation()}>
-          <p className="text-red-300 font-bold mb-2">⚠️ لا يمكن الوصول</p>
+          <p className="text-red-300 font-bold mb-2"><LuTriangleAlert className="inline-block align-middle" /> لا يمكن الوصول</p>
           <p className="text-gray-300 text-sm mb-4">هذه المحادثة خاصة بين المستخدم والمساعد الذكي، ولا يمكن الاطلاع عليها إلا بعد تدخل مشرف بشري.</p>
           <button onClick={onClose} className="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-lg text-sm">إغلاق</button>
         </div>
@@ -302,7 +303,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
     if (!aiEnabled) {
       if (!hasShownAiDisabledToast.current) {
         hasShownAiDisabledToast.current = true;
-        toast('⏸️ المساعد الذكي متوقف مؤقتاً من قبل الإدارة — سيتولى أحد المشرفين الرد قريباً.', { duration: 5000 });
+        toast('المساعد الذكي متوقف مؤقتاً من قبل الإدارة — سيتولى أحد المشرفين الرد قريباً.', { duration: 5000 });
       }
       return;
     }
@@ -499,7 +500,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
     const mode = contactRequest?.mode || 'registered';
     const phone = mode === 'other' ? contactRequest?.customNumber : ticket.studentPhone;
     if (!phone) {
-      return <span className="text-xs text-gray-400">⚠️ لم يتم توفير رقم للتواصل</span>;
+      return <span className="text-xs text-gray-400"><LuTriangleAlert className="inline-block align-middle" /> لم يتم توفير رقم للتواصل</span>;
     }
     return (
       <a href={`https://wa.me/${phone}`} target="_blank" rel="noopener noreferrer"
@@ -633,7 +634,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
             )}
             {contactStatus === CONTACT_REQUEST_STATUS.PENDING && (
               <span className="text-yellow-300">
-                ⏳ طلب الرقم قيد المراجعة من صاحب التذكرة
+                <LuHourglass className="inline-block align-middle" /> طلب الرقم قيد المراجعة من صاحب التذكرة
                 {contactRequest.requestedByName && ` (من: ${contactRequest.requestedByName})`}
               </span>
             )}
@@ -641,7 +642,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
             {contactStatus === CONTACT_REQUEST_STATUS.REJECTED && (
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-red-300">
-                  ⚠️ رفض صاحب التذكرة المشاركة
+                  <LuTriangleAlert className="inline-block align-middle" /> رفض صاحب التذكرة المشاركة
                   {contactRequest.rejectionReason ? `: ${contactRequest.rejectionReason}` : ''}
                 </span>
                 <button onClick={() => setShowContactModal(true)} className="text-xs bg-red-500/30 hover:bg-red-500/50 text-red-200 px-2 py-0.5 rounded">طلب مرة أخرى</button>
@@ -653,7 +654,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
         {isCreator && contactStatus === CONTACT_REQUEST_STATUS.PENDING && (
           <div className="m-3 p-3 bg-amber-500/10 border border-amber-500/40 rounded-xl">
             <p className="text-amber-200 text-sm mb-1">
-              📞 يطلب {contactRequest.requestedByName || 'فريق الدعم'} رقمك للتواصل
+              <LuPhone className="inline-block align-middle" /> يطلب {contactRequest.requestedByName || 'فريق الدعم'} رقمك للتواصل
             </p>
             <p className="text-xs text-gray-300 mb-2"><strong>السبب:</strong> {contactRequest.reason}</p>
             <p className="text-sm text-white font-bold mb-2">هل توافق على مشاركة رقمك؟</p>
@@ -774,7 +775,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
         {ticket.status === SUPPORT_TICKET_STATUS.SUPERVISOR_ENDED && isCreator && (
           <div className="px-4 py-5 bg-yellow-500/5 border-t border-yellow-500/30">
             <p className="text-yellow-200 text-sm text-center mb-4 font-bold">
-              📩 طلب {endRequesterName} إغلاق تذكرة الدعم الفني
+              <LuMail className="inline-block align-middle" /> طلب {endRequesterName} إغلاق تذكرة الدعم الفني
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
               <button onClick={handleSolved} className="bg-green-600 hover:bg-green-700 text-white py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-green-900/30">
@@ -806,7 +807,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
 
         {ticket.status === SUPPORT_TICKET_STATUS.AWAITING_RATING && !isCreator && (
           <div className="px-4 py-3 bg-green-500/5 border-t border-green-500/30 text-center text-green-200 text-sm">
-            ⏳ بانتظار تقييم صاحب التذكرة
+            <LuHourglass className="inline-block align-middle" /> بانتظار تقييم صاحب التذكرة
           </div>
         )}
         </div>
@@ -822,7 +823,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
                 <h3 className="font-bold text-red-300 flex items-center gap-2">
                   <FaExclamationTriangle /> {isCreator ? 'الإبلاغ عن رسالة مسيئة' : 'تقديم بلاغ ضد صاحب التذكرة'}
                 </h3>
-                <button onClick={() => { setShowReportModal(false); setReportedMessage(null); }} className="text-gray-400 hover:text-white text-xl">✕</button>
+                <button onClick={() => { setShowReportModal(false); setReportedMessage(null); }} className="text-gray-400 hover:text-white text-xl"><LuX className="inline-block align-middle" /></button>
               </div>
               <p className="text-xs text-gray-400 mb-3">
                 سيتم تحويل المحادثة إلى الإدارة للمراجعة. لن تتمكن من إرسال رسائل حتى تنتهي المراجعة.
@@ -870,7 +871,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
               {contactReason === 'سبب آخر' && (
                 <input type="text" placeholder="اكتب السبب" className="w-full bg-gray-800 text-white p-2 rounded mb-3" onChange={e => setCustomReason(e.target.value)} value={customReason} />
               )}
-              <p className="text-xs text-gray-400 mb-3">📌 سيصل الطلب إلى صاحب التذكرة للموافقة أو الرفض.</p>
+              <p className="text-xs text-gray-400 mb-3"><LuPin className="inline-block align-middle" /> سيصل الطلب إلى صاحب التذكرة للموافقة أو الرفض.</p>
               <div className="flex gap-2 justify-end">
                 <button onClick={() => setShowContactModal(false)} className="px-4 py-2 text-sm bg-gray-700 rounded text-white">إلغاء</button>
                 <button onClick={handleRequestContact} disabled={processing}
@@ -891,7 +892,7 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
                 <label className="flex items-start gap-2 text-sm text-gray-200 cursor-pointer p-2 rounded-lg border border-gray-700 hover:border-green-500/40 transition">
                   <input type="radio" name="contactMode" value="registered" checked={approveContactMode === 'registered'} onChange={() => setApproveContactMode('registered')} className="mt-1" />
                   <div>
-                    <p className="font-bold">📱 مشاركة رقمي المسجل في المنصة</p>
+                    <p className="font-bold"><LuSmartphone className="inline-block align-middle" /> مشاركة رقمي المسجل في المنصة</p>
                     <p className="text-xs text-gray-400" dir="ltr">{ticket.studentPhone || 'غير مسجل'}</p>
                     <p className="text-[10px] text-amber-300 mt-1">سيظهر رقمك كاملاً لفريق الدعم</p>
                   </div>
@@ -899,8 +900,8 @@ const SupportChat = ({ user, ticketId, onClose, viewerMode = 'student', fullPage
                 <label className="flex items-start gap-2 text-sm text-gray-200 cursor-pointer p-2 rounded-lg border border-gray-700 hover:border-green-500/40 transition">
                   <input type="radio" name="contactMode" value="other" checked={approveContactMode === 'other'} onChange={() => setApproveContactMode('other')} className="mt-1" />
                   <div>
-                    <p className="font-bold">✏️ إدخال رقم آخر</p>
-                    <p className="text-[10px] text-cyan-300 mt-1">🔒 رقمك الشخصي يُعامل بخصوصية تامة</p>
+                    <p className="font-bold"><LuPencil className="inline-block align-middle" /> إدخال رقم آخر</p>
+                    <p className="text-[10px] text-cyan-300 mt-1"><LuLock className="inline-block align-middle" /> رقمك الشخصي يُعامل بخصوصية تامة</p>
                   </div>
                 </label>
               </div>

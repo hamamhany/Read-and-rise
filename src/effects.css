@@ -1,12 +1,12 @@
 /* =========================================================
-   ✨ effects.css — طبقة المؤثرات البصرية (ملف جديد)
+   effects.css — طبقة المؤثرات البصرية (ملف جديد)
    لا يغيّر أي منطق في التطبيق، فقط يضيف تأثيرات فوق التصميم الحالي
    ========================================================= */
 
 :root {
-  --fx-violet: #8b5cf6;
-  --fx-sky: #38bdf8;
-  --fx-pink: #f472b6;
+  --fx-violet: #e0b04a;
+  --fx-sky: #5b84e0;
+  --fx-pink: #f6d983;
   --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -19,24 +19,24 @@ html body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-::selection { background: rgba(139, 92, 246, 0.45); color: #fff; }
+::selection { background: rgba(224, 176, 74, 0.45); color: #fff; }
 
 /* =========================================================
    شريط التمرير المخصص
    ========================================================= */
 @supports not selector(::-webkit-scrollbar) {
-  * { scrollbar-width: thin; scrollbar-color: rgba(139, 92, 246, 0.7) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: rgba(224, 176, 74, 0.7) transparent; }
 }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #8b5cf6, #38bdf8);
+  background: linear-gradient(180deg, #e0b04a, #5b84e0);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #a78bfa, #7dd3fc);
+  background: linear-gradient(180deg, #f0c65c, #9db4ee);
   background-clip: padding-box;
 }
 
@@ -57,17 +57,17 @@ html body {
 }
 .fx-blob.b1 {
   width: 60vmax; height: 60vmax; top: -22vmax; left: -18vmax;
-  background: radial-gradient(circle, rgba(124, 58, 237, 0.55), rgba(124, 58, 237, 0) 65%);
+  background: radial-gradient(circle, rgba(42, 74, 150, 0.55), rgba(42, 74, 150, 0) 65%);
   animation: fxDrift1 24s ease-in-out infinite;
 }
 .fx-blob.b2 {
   width: 54vmax; height: 54vmax; bottom: -22vmax; right: -16vmax;
-  background: radial-gradient(circle, rgba(14, 165, 233, 0.5), rgba(14, 165, 233, 0) 65%);
+  background: radial-gradient(circle, rgba(63, 99, 184, 0.5), rgba(63, 99, 184, 0) 65%);
   animation: fxDrift2 28s ease-in-out infinite;
 }
 .fx-blob.b3 {
   width: 44vmax; height: 44vmax; top: 30vh; left: 35vw;
-  background: radial-gradient(circle, rgba(236, 72, 153, 0.35), rgba(236, 72, 153, 0) 65%);
+  background: radial-gradient(circle, rgba(246, 217, 131, 0.35), rgba(246, 217, 131, 0) 65%);
   animation: fxDrift3 32s ease-in-out infinite;
 }
 @keyframes fxDrift1 {
@@ -111,7 +111,7 @@ html.theme-light .fx-grid {
   width: 460px; height: 460px;
   margin: -230px 0 0 -230px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.16), rgba(56, 189, 248, 0.06) 45%, transparent 70%);
+  background: radial-gradient(circle, rgba(224, 176, 74, 0.16), rgba(91, 132, 224, 0.06) 45%, transparent 70%);
   pointer-events: none;
   z-index: 5;
   opacity: 0;
@@ -120,7 +120,7 @@ html.theme-light .fx-grid {
 }
 .fx-cursor-glow.on { opacity: 1; }
 html.theme-light .fx-cursor-glow {
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.2), rgba(139, 92, 246, 0.07) 45%, transparent 70%);
+  background: radial-gradient(circle, rgba(91, 132, 224, 0.2), rgba(224, 176, 74, 0.07) 45%, transparent 70%);
 }
 @media (hover: none), (max-width: 640px) {
   .fx-cursor-glow { display: none; }
@@ -136,8 +136,8 @@ html.theme-light .fx-cursor-glow {
   transform-origin: right center;
   transform: scaleX(0);
   opacity: 0;
-  background: linear-gradient(90deg, #8b5cf6, #38bdf8, #f472b6);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.8);
+  background: linear-gradient(90deg, #e0b04a, #5b84e0, #f6d983);
+  box-shadow: 0 0 12px rgba(224, 176, 74, 0.8);
   pointer-events: none;
   transition: opacity 0.3s ease;
 }
@@ -161,9 +161,9 @@ html.fx-wait #root *::after {
   gap: 14px;
   color: #fff;
   background:
-    radial-gradient(60vmax 60vmax at 20% 15%, rgba(124, 58, 237, 0.45), transparent 60%),
-    radial-gradient(55vmax 55vmax at 85% 90%, rgba(14, 165, 233, 0.4), transparent 60%),
-    #0b0a1a;
+    radial-gradient(60vmax 60vmax at 20% 15%, rgba(42, 74, 150, 0.45), transparent 60%),
+    radial-gradient(55vmax 55vmax at 85% 90%, rgba(63, 99, 184, 0.4), transparent 60%),
+    #070d22;
   transition: opacity 0.7s ease, visibility 0.7s ease, transform 0.7s var(--fx-ease);
 }
 .fx-splash.leaving { opacity: 0; visibility: hidden; transform: scale(1.08); }
@@ -175,19 +175,19 @@ html.fx-wait #root *::after {
 .fx-splash-ring {
   position: absolute; inset: 0;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0 55%, #8b5cf6, #38bdf8, #f472b6, transparent);
+  background: conic-gradient(from 0deg, transparent 0 55%, #e0b04a, #5b84e0, #f6d983, transparent);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
   animation: fxRotate 1.6s linear infinite;
 }
 .fx-splash-logo {
   width: 92px; height: 92px; object-fit: contain;
-  filter: drop-shadow(0 0 22px rgba(139, 92, 246, 0.75));
+  filter: drop-shadow(0 0 22px rgba(224, 176, 74, 0.75));
   animation: fxLogoIn 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.4) both, fxFloat 3s ease-in-out 0.9s infinite;
 }
 .fx-splash-title {
   font-size: 1.7rem; font-weight: 800; letter-spacing: 0.02em;
-  background: linear-gradient(90deg, #c4b5fd, #7dd3fc, #f9a8d4);
+  background: linear-gradient(90deg, #f6d983, #9db4ee, #fbe9ad);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: fxRise 0.8s var(--fx-ease) 0.25s both;
 }
@@ -202,7 +202,7 @@ html.fx-wait #root *::after {
 .fx-splash-bar > i {
   display: block; height: 100%; width: 100%;
   transform-origin: right center;
-  background: linear-gradient(90deg, #8b5cf6, #38bdf8);
+  background: linear-gradient(90deg, #e0b04a, #5b84e0);
   animation: fxBar 1.7s cubic-bezier(0.5, 0, 0.2, 1) forwards;
 }
 @keyframes fxBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -259,19 +259,19 @@ html.fx-wait #root *::after {
 }
 #root .rounded-2xl.border:not(.fixed):not([class*="max-w-"]):hover {
   translate: 0 -4px;
-  box-shadow: 0 18px 44px -14px rgba(139, 92, 246, 0.5);
-  border-color: rgba(167, 139, 250, 0.6);
+  box-shadow: 0 18px 44px -14px rgba(224, 176, 74, 0.5);
+  border-color: rgba(240, 198, 92, 0.6);
 }
 html.theme-light #root .rounded-2xl.border:not(.fixed):not([class*="max-w-"]):hover {
-  box-shadow: 0 18px 44px -14px rgba(14, 165, 233, 0.4);
-  border-color: rgba(56, 189, 248, 0.7);
+  box-shadow: 0 18px 44px -14px rgba(63, 99, 184, 0.4);
+  border-color: rgba(91, 132, 224, 0.7);
 }
 
 /* الحاوية الرئيسية للوحات: توهّج ثابت (بدون أنيميشن مكلف) */
 #root .container-center > .rounded-3xl.max-w-4xl,
 #root .container-center > .rounded-3xl.max-w-5xl,
 #root .container-center > .rounded-3xl.max-w-6xl {
-  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.2), 0 20px 60px -24px rgba(139, 92, 246, 0.45);
+  box-shadow: 0 0 0 1px rgba(224, 176, 74, 0.2), 0 20px 60px -24px rgba(224, 176, 74, 0.45);
 }
 
 /* =========================================================
@@ -285,7 +285,7 @@ html.theme-light #root .rounded-2xl.border:not(.fixed):not([class*="max-w-"]):ho
 #root button:not(:disabled):hover { filter: brightness(1.1) saturate(1.1); }
 #root button:not(:disabled):active { transform: scale(0.95); }
 #root button[class*="bg-"]:not([class*="bg-transparent"]):not(:disabled):hover {
-  box-shadow: 0 10px 26px -8px rgba(99, 102, 241, 0.65) !important;
+  box-shadow: 0 10px 26px -8px rgba(42, 74, 150, 0.65) !important;
 }
 #root button svg { transition: transform 0.3s var(--fx-ease); }
 #root button:not(:disabled):hover > svg { transform: scale(1.18) rotate(-8deg); }
@@ -341,16 +341,16 @@ html:not(.fx-lite) #root .bg-clip-text.text-transparent[class*="bg-gradient"] {
 #root input[class*="border"]:not([class*="border-0"]):not([class*="border-none"]):not(.bg-transparent):focus,
 #root select[class*="border"]:focus,
 #root textarea[class*="border"]:not([class*="border-0"]):not([class*="border-none"]):not(.bg-transparent):focus {
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25), 0 0 24px rgba(139, 92, 246, 0.25);
+  box-shadow: 0 0 0 3px rgba(224, 176, 74, 0.25), 0 0 24px rgba(224, 176, 74, 0.25);
 }
 html.theme-light #root input[class*="border"]:not([class*="border-0"]):not([class*="border-none"]):not(.bg-transparent):focus,
 html.theme-light #root select[class*="border"]:focus,
 html.theme-light #root textarea[class*="border"]:not([class*="border-0"]):not([class*="border-none"]):not(.bg-transparent):focus {
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25), 0 0 24px rgba(56, 189, 248, 0.22);
+  box-shadow: 0 0 0 3px rgba(91, 132, 224, 0.25), 0 0 24px rgba(91, 132, 224, 0.22);
 }
 /* حلقة التركيز للوحة المفاتيح: للأزرار والروابط فقط (ليست حقول الكتابة) */
 #root :is(button, a, summary, [role="button"]):focus-visible {
-  outline: 2px solid rgba(167, 139, 250, 0.9);
+  outline: 2px solid rgba(240, 198, 92, 0.9);
   outline-offset: 2px;
 }
 /* حقول الكتابة: لا إطار مستطيل إضافي */
@@ -374,7 +374,7 @@ html.theme-dark #root [class*="dark:bg-gradient-to-"] {
   inset: 0;
   border-radius: inherit;
   padding: 2px;
-  background: conic-gradient(from var(--fx-angle), transparent 0 62%, #8b5cf6, #38bdf8, #f472b6, transparent);
+  background: conic-gradient(from var(--fx-angle), transparent 0 62%, #e0b04a, #5b84e0, #f6d983, transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -423,7 +423,7 @@ html.theme-dark #root [class*="dark:bg-gradient-to-"] {
   background: rgba(255, 255, 255, 0.08);
   pointer-events: none;
 }
-html.theme-dark .fx-digit { text-shadow: 0 0 18px rgba(167, 139, 250, 0.65); }
+html.theme-dark .fx-digit { text-shadow: 0 0 18px rgba(240, 198, 92, 0.65); }
 @keyframes fxTick {
   from { opacity: 0; transform: translateY(-12px) scale(0.9); }
   to   { opacity: 1; transform: none; }
@@ -444,9 +444,9 @@ html.theme-dark .fx-digit { text-shadow: 0 0 18px rgba(167, 139, 250, 0.65); }
   border: 3px solid transparent;
   animation: fxRotate 1.2s linear infinite;
 }
-.fx-loader span:nth-child(1) { border-top-color: #8b5cf6; }
-.fx-loader span:nth-child(2) { inset: 9px; border-top-color: #38bdf8; animation-duration: 0.9s; animation-direction: reverse; }
-.fx-loader span:nth-child(3) { inset: 18px; border-top-color: #f472b6; animation-duration: 0.7s; }
+.fx-loader span:nth-child(1) { border-top-color: #e0b04a; }
+.fx-loader span:nth-child(2) { inset: 9px; border-top-color: #5b84e0; animation-duration: 0.9s; animation-direction: reverse; }
+.fx-loader span:nth-child(3) { inset: 18px; border-top-color: #f6d983; animation-duration: 0.7s; }
 .fx-skeleton {
   background: linear-gradient(100deg, rgba(148, 163, 184, 0.14) 30%, rgba(148, 163, 184, 0.3) 50%, rgba(148, 163, 184, 0.14) 70%);
   background-size: 220% 100%;
@@ -455,7 +455,7 @@ html.theme-dark .fx-digit { text-shadow: 0 0 18px rgba(167, 139, 250, 0.65); }
 @keyframes fxShimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 
 /* =========================================================
-   ⚡ الوضع الخفيف (للأجهزة الضعيفة) — يُفعَّل تلقائياً من perf.js
+   الوضع الخفيف (للأجهزة الضعيفة) — يُفعَّل تلقائياً من perf.js
    يلغي كل ما يستهلك المعالج/كرت الشاشة ويُبقي الحركات الخفيفة
    ========================================================= */
 html.fx-lite .fx-blob { animation: none; opacity: 0.5; }

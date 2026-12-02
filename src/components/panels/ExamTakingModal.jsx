@@ -4,6 +4,7 @@ import { FaClock, FaTimes } from 'react-icons/fa';
 import { submitExamResult } from '../../services/exams';
 import { useConfirm } from '../common/ConfirmContext';
 import { celebrate } from '../../utils/confetti';
+import { LuTriangleAlert } from 'react-icons/lu';
 
 const formatDuration = (seconds) => {
   if (!seconds || seconds < 0) return '—';
@@ -45,9 +46,9 @@ const ExamTakingModal = ({ exam, student, onClose }) => {
       if (document.hidden) {
         setTabSwitches(prev => {
           const newCount = prev + 1;
-          if (newCount === 1) toast.error('⚠️ تم رصد مغادرة الصفحة! سيتم تسجيل ذلك.');
+          if (newCount === 1) toast.error('تم رصد مغادرة الصفحة! سيتم تسجيل ذلك.');
           if (newCount >= 3) {
-            toast.error('❌ تم إنهاء الاختبار بسبب مغادرة الصفحة المتكررة!');
+            toast.error('تم إنهاء الاختبار بسبب مغادرة الصفحة المتكررة!');
             if (!submitted) handleSubmit(true, true);
           }
           return newCount;
@@ -119,8 +120,8 @@ const ExamTakingModal = ({ exam, student, onClose }) => {
         const percent = result.totalPoints > 0 ? Math.round((result.score / result.totalPoints) * 100) : 0;
         toast.success(
           autoSubmit
-            ? `⏱️ تم إنهاء الاختبار تلقائياً!\nنتيجتك: ${result.score}/${result.totalPoints} (${percent}%)`
-            : `✅ تم التسليم!\nنتيجتك: ${result.score}/${result.totalPoints} (${percent}%)`,
+            ? `تم إنهاء الاختبار تلقائياً!\nنتيجتك: ${result.score}/${result.totalPoints} (${percent}%)`
+            : `تم التسليم!\nنتيجتك: ${result.score}/${result.totalPoints} (${percent}%)`,
           { duration: 6000 }
         );
         if (percent >= 50) celebrate();
@@ -183,7 +184,7 @@ const ExamTakingModal = ({ exam, student, onClose }) => {
 
         {tabSwitches > 0 && (
           <div className="bg-red-500/20 text-red-200 text-center py-2 text-sm border-b border-red-500/30">
-            ⚠️ تم رصد {tabSwitches} محاولة مغادرة للصفحة. تكرار ذلك سيؤدي لإنهاء الاختبار.
+            <LuTriangleAlert className="inline-block align-middle" /> تم رصد {tabSwitches} محاولة مغادرة للصفحة. تكرار ذلك سيؤدي لإنهاء الاختبار.
           </div>
         )}
 

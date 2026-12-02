@@ -118,6 +118,26 @@ html:has(.lg-root) .fx-cursor-glow {
   background: var(--lg-surface);
 }
 
+.lg-form-panel {
+  overflow: hidden;
+}
+
+.lg-mobile-art {
+  position: absolute;
+  right: -6%;
+  bottom: -2%;
+  z-index: -1;
+  width: min(86%, 460px);
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+@media (min-width: 960px) {
+  .lg-mobile-art {
+    display: none;
+  }
+}
+
 .lg-form-panel::before {
   content: '';
   position: absolute;
@@ -670,6 +690,49 @@ html.theme-light .lg-form-panel::before {
   color: var(--lg-muted);
 }
 
+/* ألوان اللوحة الجانبية: تتغير مع الثيم (داكن / فاتح) */
+.lg-brand {
+  --b-bg: radial-gradient(900px 600px at 15% 0%, rgba(240, 198, 92, 0.1), transparent 60%),
+    linear-gradient(160deg, #0f1c3d 0%, #0a1330 55%, #070d22 100%);
+  --b-ink: #f1f5fd;
+  --b-title: #f6d983;
+  --b-title-shadow: 0 8px 40px rgba(240, 198, 92, 0.25);
+  --b-lead: #b4c1dc;
+  --b-sub: #93a3c4;
+  --b-feat: #eef3fc;
+  --b-name: #c4cfe6;
+  --b-dot: rgba(255, 255, 255, 0.12);
+  --b-stroke: #f0c65c;
+  --b-star: #f6d983;
+  --b-chip-bg: rgba(240, 198, 92, 0.1);
+  --b-chip-line: rgba(240, 198, 92, 0.26);
+  --b-chip-ink: #f6d983;
+  --b-logo-bg: rgba(255, 255, 255, 0.08);
+  --b-logo-line: rgba(255, 255, 255, 0.16);
+  --b-spot: rgba(240, 198, 92, 0.16);
+}
+
+html.theme-light .lg-brand {
+  --b-bg: radial-gradient(900px 600px at 15% 0%, rgba(232, 181, 67, 0.24), transparent 60%),
+    linear-gradient(160deg, #fbf6e6 0%, #f3ecd9 55%, #ebe3cd 100%);
+  --b-ink: #14213d;
+  --b-title: #1f3a7a;
+  --b-title-shadow: 0 8px 40px rgba(31, 58, 122, 0.14);
+  --b-lead: #4a5670;
+  --b-sub: #5b667f;
+  --b-feat: #14213d;
+  --b-name: #3a4a70;
+  --b-dot: rgba(20, 33, 61, 0.16);
+  --b-stroke: #1f3a7a;
+  --b-star: #d09a22;
+  --b-chip-bg: rgba(232, 181, 67, 0.2);
+  --b-chip-line: rgba(169, 120, 18, 0.38);
+  --b-chip-ink: #835c0e;
+  --b-logo-bg: #ffffff;
+  --b-logo-line: rgba(20, 33, 61, 0.14);
+  --b-spot: rgba(232, 181, 67, 0.3);
+}
+
 /* ---------------------------------------------------------
    اللوحة الجانبية (الكمبيوتر والآيباد الأفقي)
    --------------------------------------------------------- */
@@ -683,10 +746,8 @@ html.theme-light .lg-form-panel::before {
   min-height: 100dvh;
   padding: clamp(36px, 4.5vw, 72px);
   overflow: hidden;
-  color: #f1f5fd;
-  background:
-    radial-gradient(900px 600px at 15% 0%, rgba(240, 198, 92, 0.1), transparent 60%),
-    linear-gradient(160deg, #0f1c3d 0%, #0a1330 55%, #070d22 100%);
+  color: var(--b-ink);
+  background: var(--b-bg);
 }
 
 @media (min-width: 960px) {
@@ -700,7 +761,7 @@ html.theme-light .lg-form-panel::before {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1.4px);
+  background-image: radial-gradient(var(--b-dot) 1px, transparent 1.4px);
   background-size: 28px 28px;
   -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 78%);
   mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 78%);
@@ -713,7 +774,7 @@ html.theme-light .lg-form-panel::before {
   inset: 0;
   background: radial-gradient(
     460px circle at var(--mx, 70%) var(--my, 25%),
-    rgba(240, 198, 92, 0.16),
+    var(--b-spot),
     transparent 62%
   );
   pointer-events: none;
@@ -734,14 +795,14 @@ html.theme-light .lg-form-panel::before {
 }
 
 .lg-brand .lg-logo-chip {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: var(--b-logo-bg);
+  border-color: var(--b-logo-line);
 }
 
 .lg-brand-name {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #c4cfe6;
+  color: var(--b-name);
   letter-spacing: 0.02em;
 }
 
@@ -751,8 +812,8 @@ html.theme-light .lg-form-panel::before {
   font-size: clamp(3rem, 5.6vw, 5.2rem);
   font-weight: 700;
   line-height: 1.15;
-  color: #f6d983;
-  text-shadow: 0 8px 40px rgba(240, 198, 92, 0.25);
+  color: var(--b-title);
+  text-shadow: var(--b-title-shadow);
 }
 
 .lg-brand-lead {
@@ -760,7 +821,7 @@ html.theme-light .lg-form-panel::before {
   margin: 0 0 30px;
   font-size: 1.08rem;
   line-height: 2;
-  color: #b4c1dc;
+  color: var(--b-lead);
 }
 
 .lg-feats {
@@ -784,23 +845,23 @@ html.theme-light .lg-form-panel::before {
   width: 44px;
   height: 44px;
   font-size: 21px;
-  color: #f6d983;
-  background: rgba(240, 198, 92, 0.1);
-  border: 1px solid rgba(240, 198, 92, 0.26);
+  color: var(--b-chip-ink);
+  background: var(--b-chip-bg);
+  border: 1px solid var(--b-chip-line);
   border-radius: 14px;
 }
 
-.lg-feat b {
+.lg-feat-text b {
   display: block;
   font-size: 0.98rem;
   font-weight: 700;
-  color: #eef3fc;
+  color: var(--b-feat);
 }
 
-.lg-feat span {
+.lg-feat-text span {
   display: block;
   font-size: 0.86rem;
-  color: #93a3c4;
+  color: var(--b-sub);
 }
 
 /* رسمة الدرج الصاعد */
@@ -821,7 +882,7 @@ html.theme-light .lg-form-panel::before {
 
 .lg-art .lg-step {
   fill: none;
-  stroke: #f0c65c;
+  stroke: var(--b-stroke, var(--lg-accent));
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -836,14 +897,14 @@ html.theme-light .lg-form-panel::before {
 }
 
 .lg-art .lg-star {
-  fill: #f6d983;
+  fill: var(--b-star, var(--lg-accent));
   opacity: 0;
   animation: lgFade 0.8s ease 2.2s forwards;
 }
 
 .lg-art .lg-star-ring {
   fill: none;
-  stroke: #f0c65c;
+  stroke: var(--b-stroke, var(--lg-accent));
   stroke-width: 1.5;
   opacity: 0;
   transform-box: fill-box;
@@ -1082,33 +1143,9 @@ html.theme-light .lg-form-panel::before {
 }
 
 /* ---------------------------------------------------------
-   الوضع الخفيف (أجهزة ضعيفة) وتقليل الحركة
+   شاشة الدخول تعمل دائماً بكامل مؤثراتها على أي جهاز،
+   ويُحترم فقط إعداد "تقليل الحركة" في نظام المستخدم (لأجل الراحة والصحة)
    --------------------------------------------------------- */
-html.fx-lite .lg-art .lg-step {
-  animation-duration: 0.01s;
-}
-html.fx-lite .lg-art .lg-star-ring,
-html.fx-lite .lg-state-ico.is-wait,
-html.fx-lite .lg-in {
-  animation: none;
-  opacity: 1;
-  filter: none;
-}
-html.fx-lite .lg-art .lg-star {
-  animation: none;
-  opacity: 1;
-}
-html.fx-lite .lg-spot {
-  display: none;
-}
-html.fx-lite .lg-art {
-  transform: none;
-}
-html.fx-lite .lg-overlay {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lg-in,
   .lg-shake,

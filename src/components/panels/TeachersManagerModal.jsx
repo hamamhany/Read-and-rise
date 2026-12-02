@@ -8,9 +8,10 @@ import { createTeacherAccount } from '../../services/teacherAuth';
 import { createMessageRequest } from '../../services/messageRequests';
 import { MESSAGE_REQUEST_TYPES } from '../../constants';
 import { sanitizeInput, arabicToEnglishNumber } from '../../utils/helpers';
+import { LuInfo } from 'react-icons/lu';
 
 /**
- * ✅ إدارة المعلمين — فقط إضافة معلم جديد (المشرف لا يرى قائمة المعلمين)
+ * إدارة المعلمين — فقط إضافة معلم جديد (المشرف لا يرى قائمة المعلمين)
  * البلد يختاره المعلم عند إكمال حسابه
  */
 const TeachersManagerModal = ({ isOpen, onClose, user }) => {
@@ -221,7 +222,7 @@ const TeachersManagerModal = ({ isOpen, onClose, user }) => {
               </div>
 
               <div className="bg-blue-500/10 p-3 rounded-xl border border-blue-500/20 text-xs text-blue-200">
-                ℹ️ سيختار المعلم البلد بنفسه عند تسجيل الدخول لأول مرة وإكمال حسابه.
+                <LuInfo className="inline-block align-middle" /> سيختار المعلم البلد بنفسه عند تسجيل الدخول لأول مرة وإكمال حسابه.
               </div>
 
               <div className="flex gap-2">

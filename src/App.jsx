@@ -21,15 +21,15 @@ import RegisterPage from './pages/RegisterPage';
 import {
   ExamCreatePage, ExamEditPage, ExamTakePage, ExamResultsPage, ExamAnswersPage
 } from './pages/ExamPages';
-// ☀️ الثيم
+// الثيم
 import { initTheme } from './utils/theme';
 import ThemeToggle from './components/common/ThemeToggle';
 import PerfModeSwitch from './components/common/PerfModeSwitch';
-// ✨ المؤثرات البصرية
+// المؤثرات البصرية
 import EffectsLayer from './components/common/EffectsLayer';
 import { installToastConfetti } from './utils/confetti';
 
-// 🎉 كل رسالة نجاح تُطلق قصاصات ملونة خفيفة
+// كل رسالة نجاح تُطلق قصاصات ملونة خفيفة
 installToastConfetti(toast);
 
 const MainDashboard = ({ user, onLogout }) => {
@@ -49,7 +49,7 @@ const App = () => {
 
   useDynamicBackground();
 
-  // ☀️ تهيئة الثيم من localStorage قبل أي شيء
+  // تهيئة الثيم من localStorage قبل أي شيء
   useEffect(() => {
     initTheme();
   }, []);
@@ -220,9 +220,9 @@ const App = () => {
     return () => unsubscribe();
   }, []);
 
-  // ☀️ محتوى الشاشة (نفس المنطق السابق دون تغيير)
+  // محتوى الشاشة (نفس المنطق السابق دون تغيير)
   const renderContent = () => {
-    // ✅ صفحة التسجيل العامة: مستقلة تماماً عن تسجيل الدخول
+    // صفحة التسجيل العامة: مستقلة تماماً عن تسجيل الدخول
     if (isPublicRegister) return <RegisterPage />;
 
     if (loading) {
@@ -299,8 +299,8 @@ const App = () => {
     );
   };
 
-  // ☀️ زر الثيم يظهر دائماً (حتى قبل تسجيل الدخول)
-  // ✨ مفتاح الشاشة: يعيد تشغيل حركة الدخول عند الانتقال بين (تحميل / دخول / لوحة / صفحة)
+  // زر الثيم يظهر دائماً (حتى قبل تسجيل الدخول)
+  // مفتاح الشاشة: يعيد تشغيل حركة الدخول عند الانتقال بين (تحميل / دخول / لوحة / صفحة)
   const screenKey = isPublicRegister
     ? 'register'
     : loading
@@ -333,18 +333,18 @@ const Root = () => (
         toastOptions={{
           duration: 3200,
           style: {
-            background: 'rgba(15, 23, 42, 0.88)',
+            background: 'rgba(10, 18, 36, 0.92)',
             backdropFilter: 'blur(14px)',
             WebkitBackdropFilter: 'blur(14px)',
             color: '#fff',
-            border: '1px solid rgba(167, 139, 250, 0.35)',
+            border: '1px solid rgba(240, 198, 92, 0.35)',
             borderRadius: '18px',
             padding: '14px 18px',
             direction: 'rtl',
-            boxShadow: '0 12px 40px -10px rgba(99, 102, 241, 0.55)'
+            boxShadow: '0 12px 40px -12px rgba(0, 0, 0, 0.55)'
           },
-          success: { iconTheme: { primary: '#34d399', secondary: '#0f172a' } },
-          error: { iconTheme: { primary: '#f87171', secondary: '#0f172a' } }
+          success: { iconTheme: { primary: '#34d399', secondary: '#0a1224' } },
+          error: { iconTheme: { primary: '#f87171', secondary: '#0a1224' } }
         }}
       />
       <App />

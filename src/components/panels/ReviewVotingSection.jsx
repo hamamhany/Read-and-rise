@@ -30,7 +30,7 @@ const ReviewVotingSection = ({ user }) => {
       const result = await voteOnReview(selected.id, user.id, user.name || user.username || 'مشرف', vote);
       toast.success(
         result.newStatus === REVIEW_REQUEST_STATUS.APPROVED_BY_SUPERVISORS
-          ? '✅ تم تسجيل تصويتك — اكتملت الأصوات بالموافقة'
+          ? 'تم تسجيل تصويتك — اكتملت الأصوات بالموافقة'
           : result.newStatus === REVIEW_REQUEST_STATUS.DISPUTED
             ? 'تم تسجيل تصويتك — سيُراجع مدير النظام'
             : 'تم تسجيل تصويتك بنجاح'

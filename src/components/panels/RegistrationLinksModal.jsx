@@ -18,7 +18,7 @@ import { useConfirm } from '../common/ConfirmContext';
 const copyText = async (text) => {
   try {
     await navigator.clipboard.writeText(text);
-    toast.success('✅ تم نسخ الرابط');
+    toast.success('تم نسخ الرابط');
   } catch {
     window.prompt('انسخ الرابط:', text);
   }
@@ -120,7 +120,7 @@ const RegistrationLinksModal = ({ isOpen, onClose, user }) => {
         type, targetIds: selected, targetNames: names,
         createdBy: user?.id || '', expiresInDays: Number(expires)
       });
-      toast.success('✅ تم إنشاء الرابط');
+      toast.success('تم إنشاء الرابط');
       setWizard(false);
       await loadLinks();
       copyText(buildLinkUrl(id));

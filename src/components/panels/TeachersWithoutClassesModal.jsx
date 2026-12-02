@@ -10,6 +10,7 @@ import {
 import { db } from '../../firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { getTeacherHistory, getLastReliefMap, TEACHER_EVENT_LABELS } from '../../services/teacherHistory';
+import { LuPartyPopper } from 'react-icons/lu';
 
 const toMs = (t) => (t?.seconds ? t.seconds * 1000 : (t?.toDate ? t.toDate().getTime() : 0));
 const fmtDateTime = (ms) =>
@@ -125,7 +126,7 @@ const TeachersWithoutClassesModal = ({ isOpen, onClose }) => {
           {loading ? (
             <div className="text-center py-10 text-slate-400"><FaSpinner className="animate-spin text-3xl mx-auto mb-2" />جاري التحميل...</div>
           ) : filtered.length === 0 ? (
-            <p className="text-center text-slate-500 dark:text-gray-400 py-10">لا يوجد معلمون بدون شعب 🎉</p>
+            <p className="text-center text-slate-500 dark:text-gray-400 py-10">لا يوجد معلمون بدون شعب <LuPartyPopper className="inline-block align-middle" /></p>
           ) : filtered.map(t => {
             const history = historyMap[t.id];
             return (

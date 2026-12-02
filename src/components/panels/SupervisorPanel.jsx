@@ -45,6 +45,7 @@ import StudentSerialManagerModal from './StudentSerialManagerModal';
 import TeachersManagerModal from './TeachersManagerModal';
 import RegistrationRequestsSection from './RegistrationRequestsSection';
 import { useConfirm, usePrompt } from '../common/ConfirmContext';
+import { LuCalendar, LuCircleCheck, LuGlobe, LuGraduationCap, LuHourglass, LuInfo, LuMegaphone, LuPin, LuSchool, LuShield, LuUsers, LuX } from 'react-icons/lu';
 
 const ClassTreePickerModal = ({ isOpen, onClose, sections, classes, selectedIds, onConfirm, allowedGenders }) => {
   const [currentId, setCurrentId] = useState(null);
@@ -363,7 +364,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
   }, []);
 
   useEffect(() => {
-    // ✅ نقرأ فقط ما يُعرض (+ هامش للمحذوف/المجدول) بدل كل الإعلانات
+    // نقرأ فقط ما يُعرض (+ هامش للمحذوف/المجدول) بدل كل الإعلانات
     const q = query(collection(db, 'announcements'), orderBy('createdAt', 'desc'), limit(displayCount + 10));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -383,7 +384,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
     return () => unsubscribe();
   }, [displayCount]);
 
-  // ✅ تحميل كسول: الشعب والأقسام لا تُحمَّل إلا عند فتح نافذة تحتاجها (إضافة طالب / إعلان)
+  // تحميل كسول: الشعب والأقسام لا تُحمَّل إلا عند فتح نافذة تحتاجها (إضافة طالب / إعلان)
   const [classesLoaded, setClassesLoaded] = useState(false);
   useEffect(() => {
     if (classesLoaded) return;
@@ -465,10 +466,10 @@ const SupervisorPanel = ({ user, onLogout }) => {
 
         if (moderationResult.safe && !moderationResult.error) {
           toast.success(scheduledFor
-            ? '✅ المحتوى آمن — سيُنشر في الموعد المحدد'
-            : '✅ المحتوى آمن — تم النشر');
+            ? 'المحتوى آمن — سيُنشر في الموعد المحدد'
+            : 'المحتوى آمن — تم النشر');
         } else {
-          toast.success('✅ تم إرسال الإعلان للمدير للمراجعة');
+          toast.success('تم إرسال الإعلان للمدير للمراجعة');
         }
       }
       setAnnouncementTitle(''); setAnnouncementBody(''); setCharCount(0);
@@ -546,7 +547,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
     setProcessingChange(true);
     try {
       await approveStudentChanges(selectedPendingChange.id, user.id, user.name || user.username || 'مشرف');
-      toast.success('✅ تم اعتماد التعديلات وتطبيقها');
+      toast.success('تم اعتماد التعديلات وتطبيقها');
       setSelectedPendingChange(null);
       setRejectionReason('');
     } catch (e) {
@@ -687,7 +688,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
         payload: { username: newUsername, password: tempPassword, age: ageNum, gender: sanitizedGender, serialNumber }
       });
 
-      toast.success(`✅ تم إنشاء حساب الطالب باسم: ${newUsername} — التسلسلي: ${serialNumber}`);
+      toast.success(`تم إنشاء حساب الطالب باسم: ${newUsername} — التسلسلي: ${serialNumber}`);
       setNewStudentName(''); setNewStudentGender(''); setNewStudentAge('');
       setNewStudentPhone(''); setNewStudentClassIds([]);
       setShowAddStudentModal(false);
@@ -714,13 +715,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
   const getAudienceBadge = (item) => {
     const aud = item.audience || 'all_students';
     const label = item.audienceLabel || ANNOUNCEMENT_AUDIENCE_LABELS[aud] || 'الجميع';
-    const icons = {
-      all_system: '🌐',
-      all_students: '👥',
-      all_teachers: '🎓',
-      all_supervisors: '🛡️',
-      classes: '🏫'
-    };
+    const AudIcon = ({ all_system: LuGlobe, all_students: LuUsers, all_teachers: LuGraduationCap, all_supervisors: LuShield, classes: LuSchool })[aud] || LuMegaphone;
     const colors = {
       all_system: 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40',
       all_students: 'text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/40',
@@ -730,7 +725,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
     };
     return (
       <span className={`text-xs px-2 py-0.5 rounded-full ${colors[aud] || colors.all_students}`}>
-        {icons[aud] || '📢'} {label}
+        <AudIcon className="inline-block align-middle" /> {label}
         {aud === 'classes' && item.targetClassIds?.length > 0 && ` (${item.targetClassIds.length})`}
       </span>
     );
@@ -738,13 +733,13 @@ const SupervisorPanel = ({ user, onLogout }) => {
 
   const getAnnouncementStatusBadge = (item) => {
     if (item.status === 'pending_approval') {
-      return <span className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full">⏳ بانتظار موافقة المدير</span>;
+      return <span className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full"><LuHourglass className="inline-block align-middle" /> بانتظار موافقة المدير</span>;
     }
     if (item.status === 'scheduled') {
-      return <span className="text-xs text-yellow-700 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/40 px-2 py-0.5 rounded-full">📅 مجدول</span>;
+      return <span className="text-xs text-yellow-700 dark:text-yellow-400 bg-yellow-50 dark:bg-yellow-950/40 px-2 py-0.5 rounded-full"><LuCalendar className="inline-block align-middle" /> مجدول</span>;
     }
     if (item.status === 'active') {
-      return <span className="text-xs text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 rounded-full">✅ منشور</span>;
+      return <span className="text-xs text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 rounded-full"><LuCircleCheck className="inline-block align-middle" /> منشور</span>;
     }
     return null;
   };
@@ -862,7 +857,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
               </button>
             </div>
             <div className="bg-amber-500/10 border border-amber-300 dark:border-amber-500/20 rounded-lg p-2 text-xs text-amber-800 dark:text-amber-200 mb-3">
-              ℹ️ يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong>. إن كان آمناً يُنشر فوراً، وإلا يُرسل للمدير.
+              <LuInfo className="inline-block align-middle" /> يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong>. إن كان آمناً يُنشر فوراً، وإلا يُرسل للمدير.
             </div>
             {announcements.length === 0 ? (
               <p className="text-slate-500 dark:text-gray-400 text-center py-4">لا توجد إشعارات حالياً.</p>
@@ -915,7 +910,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
                     <div className="flex-1 min-w-0">
                       <p className="text-slate-900 dark:text-white font-bold text-sm">{s.name || 'بدون اسم'}</p>
                       <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">الرقم التسلسلي: <span dir="ltr">{s.serialNumber || '—'}</span></p>
-                      {s.pendingChanges?.requestCode && <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">رقم الطلب: <span dir="ltr" className="font-mono font-bold">{s.pendingChanges.requestCode}</span>{s.pendingChangesAccelerated ? ' • ⚡ مستعجل' : ''}</p>}
+                      {s.pendingChanges?.requestCode && <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">رقم الطلب: <span dir="ltr" className="font-mono font-bold">{s.pendingChanges.requestCode}</span>{s.pendingChangesAccelerated ? ' • مستعجل' : ''}</p>}
                       <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1">
                         {Object.keys(s.pendingChanges || {}).filter(k => !['submittedAt', 'submittedBy', 'submittedByName', 'requestCode'].includes(k)).length} تعديل
                       </p>
@@ -1005,7 +1000,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-lg w-full border border-purple-300 dark:border-purple-500/30" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-purple-700 dark:text-purple-300">{selectedAnnouncement.title}</h3>
-              <button onClick={() => setShowDetailsModal(false)} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl">✕</button>
+              <button onClick={() => setShowDetailsModal(false)} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
             <div className="mb-3 flex flex-wrap gap-2">
               {getAudienceBadge(selectedAnnouncement)}
@@ -1024,7 +1019,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
             </h3>
 
             <div className="bg-amber-500/10 border border-amber-300 dark:border-amber-500/20 rounded-lg p-2 text-xs text-amber-800 dark:text-amber-200 mb-3">
-              ℹ️ يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong> قبل الإرسال.
+              <LuInfo className="inline-block align-middle" /> يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong> قبل الإرسال.
             </div>
 
             <div className="space-y-4">
@@ -1131,9 +1126,9 @@ const SupervisorPanel = ({ user, onLogout }) => {
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-lg w-full max-h-[70vh] overflow-y-auto border border-slate-200 dark:border-gray-700" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-semibold text-purple-700 dark:text-purple-300"><FaBell className="inline-block me-2" /> الإشعارات</h3>
-              <button onClick={handleCloseNotifications} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl">✕</button>
+              <button onClick={handleCloseNotifications} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
-            <p className="text-xs text-slate-500 dark:text-gray-500 mb-3">📌 ستُحذف تلقائياً عند الإغلاق.</p>
+            <p className="text-xs text-slate-500 dark:text-gray-500 mb-3"><LuPin className="inline-block align-middle" /> ستُحذف تلقائياً عند الإغلاق.</p>
             {notifications.length === 0 ? (
               <p className="text-slate-500 dark:text-gray-400 text-center py-4">لا توجد إشعارات</p>
             ) : (

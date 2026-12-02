@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { FaHeadset, FaTimes, FaUser, FaTrashAlt, FaSpinner } from 'react-icons/fa';
 import { subscribeSupportMessages, markSupportAsRead, deleteSupportMessage } from '../../services/support';
 import { fetchClassNames } from '../../utils/helpers';
+import { LuMessageSquare, LuUser } from 'react-icons/lu';
 
 const SupportMessagesSection = () => {
   const [messages, setMessages] = useState([]);
@@ -84,7 +85,7 @@ const SupportMessagesSection = () => {
             ) : selectedDetails && (
               <div className="space-y-3">
                 <div className="bg-gray-800/60 p-4 rounded-xl">
-                  <p className="text-blue-200 font-bold mb-2">👤 بيانات المُرسل:</p>
+                  <p className="text-blue-200 font-bold mb-2"><LuUser className="inline-block align-middle" /> بيانات المُرسل:</p>
                   <p className="text-sm text-gray-300"><strong>الاسم:</strong> {selectedDetails.senderName}</p>
                   <p className="text-sm text-gray-300"><strong>الرقم التسلسلي:</strong> {selectedDetails.senderSerialNumber || 'غير مسجل'}</p>
                   <p className="text-sm text-gray-300"><strong>الجنس:</strong> {selectedDetails.senderGender || 'غير مسجل'}</p>
@@ -93,7 +94,7 @@ const SupportMessagesSection = () => {
                   <p className="text-sm text-gray-300"><strong>الشعب:</strong> {selectedDetails.classNameList?.join(', ') || 'غير محدد'}</p>
                 </div>
                 <div className="bg-gray-800/60 p-4 rounded-xl">
-                  <p className="text-blue-200 font-bold mb-2">💬 نص الرسالة:</p>
+                  <p className="text-blue-200 font-bold mb-2"><LuMessageSquare className="inline-block align-middle" /> نص الرسالة:</p>
                   <p className="text-sm text-gray-200 whitespace-pre-wrap">{selectedDetails.message}</p>
                 </div>
                 <button onClick={() => handleDelete(selectedDetails.id)} className="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-xl text-sm">

@@ -195,7 +195,7 @@ const SupervisorsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
           await updateDoc(doc(db, 'profiles', result.id), { classVisibility: newClassVisibility });
         } catch (err) { /* ignore */ }
       }
-      toast.success(`✅ تم إضافة المشرف ${result.name}`);
+      toast.success(`تم إضافة المشرف ${result.name}`);
       setNewName(''); setNewGender(''); setNewAge(''); setNewPhone('');
       setNewClassVisibility(CLASS_VISIBILITY.ALL);
       setPermissions({ reports: true, resets: true, support: true });
@@ -216,7 +216,7 @@ const SupervisorsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
     try {
       const tid = toast.loading('جاري الحذف...');
       await deleteUserCompletely(s.id);
-      toast.success('✅ تم الحذف', { id: tid });
+      toast.success('تم الحذف', { id: tid });
       const newList = list.filter(x => x.id !== s.id);
       setList(newList);
       const newCount = Math.max(0, count - 1);
@@ -284,7 +284,7 @@ const SupervisorsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
                 <input type="text" inputMode="numeric" placeholder="رقم الهاتف * (مع رمز الدولة)" value={newPhone} onChange={e => setNewPhone(arabicToEnglishNumber(e.target.value))} className="bg-gray-700 text-right p-2 rounded-lg text-white text-sm border border-gray-600" required />
               </div>
 
-              {/* ✅ وضع رؤية الشعب */}
+              {/* وضع رؤية الشعب */}
               <div className="bg-indigo-500/10 p-3 rounded-lg border border-indigo-500/30">
                 <p className="text-sm text-indigo-200 font-bold mb-2">إدارة الشعب:</p>
                 <div className="space-y-2">
@@ -351,7 +351,7 @@ const SupervisorsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
                     </div>
                     <div className="flex gap-2 mt-1 flex-wrap">
                       <span className={`text-xs px-2 py-0.5 rounded ${s.gender === 'أنثى' ? 'text-pink-300 bg-pink-500/10' : s.gender === 'ذكر' ? 'text-blue-300 bg-blue-500/10' : 'text-gray-400 bg-gray-500/10'}`}>
-                        {s.gender === 'أنثى' ? '👩 مشرفة (أنثى)' : s.gender === 'ذكر' ? '👨 مشرف (ذكر)' : 'الجنس غير محدد'}
+                        {s.gender === 'أنثى' ? 'مشرفة (أنثى)' : s.gender === 'ذكر' ? 'مشرف (ذكر)' : 'الجنس غير محدد'}
                       </span>
                       {s.isFrozen && <span className="text-xs text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded">مجمد</span>}
                       {s.classVisibility === CLASS_VISIBILITY.OWN_GENDER

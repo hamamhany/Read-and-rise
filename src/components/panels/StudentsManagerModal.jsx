@@ -13,6 +13,7 @@ import { createMessageRequest } from '../../services/messageRequests';
 import { MESSAGE_REQUEST_TYPES } from '../../constants';
 import { fetchClassNames } from '../../utils/helpers';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuInfo, LuSnowflake, LuTriangleAlert } from 'react-icons/lu';
 
 
 const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
@@ -112,7 +113,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
     setSearchMode(false);
   };
 
-  // ✅ فك تجميد — إنشاء طلب فقط
+  // فك تجميد — إنشاء طلب فقط
   const handleUnfreeze = async (s) => {
     const ok = await confirm(
       'طلب فك تجميد',
@@ -135,7 +136,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
         requestedByName: user?.name || user?.username || 'مدير النظام',
         payload: { serialNumber: s.serialNumber || '' }
       });
-      toast.success('✅ تم إرسال طلب فك التجميد للمدير');
+      toast.success('تم إرسال طلب فك التجميد للمدير');
     } catch (e) {
       toast.error('فشل: ' + e.message);
     }
@@ -147,7 +148,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
     setShowFreezeReasonModal(true);
   };
 
-  // ✅ تجميد — إنشاء طلب فقط
+  // تجميد — إنشاء طلب فقط
   const confirmFreeze = async () => {
     if (!freezeTarget) return;
     if (!freezeReason.trim()) {
@@ -174,7 +175,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
         }
       });
 
-      toast.success('✅ تم إرسال طلب التجميد للمدير');
+      toast.success('تم إرسال طلب التجميد للمدير');
       setShowFreezeReasonModal(false);
       setFreezeTarget(null);
       setFreezeReason('');
@@ -185,7 +186,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
     }
   };
 
-  // ✅ حذف — إنشاء طلب فقط
+  // حذف — إنشاء طلب فقط
   const handleDelete = async (s) => {
     const ok = await confirm(
       'طلب حذف الطالب',
@@ -212,7 +213,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
         }
       });
 
-      toast.success('✅ تم إرسال طلب الحذف للمدير');
+      toast.success('تم إرسال طلب الحذف للمدير');
     } catch (e) {
       toast.error('فشل: ' + e.message);
     }
@@ -238,7 +239,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
 
         <div className="px-5 pt-3 pb-1">
           <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-2 text-xs text-amber-200">
-            ℹ️ جميع الإجراءات (تجميد، فك تجميد، حذف) تُرسل كطلبات للمدير للموافقة.
+            <LuInfo className="inline-block align-middle" /> جميع الإجراءات (تجميد، فك تجميد، حذف) تُرسل كطلبات للمدير للموافقة.
           </div>
         </div>
 
@@ -269,7 +270,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
             </div>
           ) : list.length === 0 ? (
             <p className="text-gray-400 text-center py-8">
-              {searchMode ? 'لا توجد نتائج مطابقة.' : '🔎 ابحث بالاسم أو الرقم التسلسلي أو اسم المستخدم أو رقم الهاتف لعرض الطالب.'}
+              {searchMode ? 'لا توجد نتائج مطابقة.' : 'ابحث بالاسم أو الرقم التسلسلي أو اسم المستخدم أو رقم الهاتف لعرض الطالب.'}
             </p>
           ) : (
             <div className="space-y-2">
@@ -323,7 +324,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
             className="bg-gray-900 p-6 rounded-2xl max-w-md w-full border border-orange-500/30"
             onClick={e => e.stopPropagation()}
           >
-            <h3 className="text-lg font-bold text-orange-300 mb-2">❄️ طلب تجميد الطالب</h3>
+            <h3 className="text-lg font-bold text-orange-300 mb-2"><LuSnowflake className="inline-block align-middle" /> طلب تجميد الطالب</h3>
             <p className="text-sm text-gray-300 mb-3">
               الطالب: <strong>{freezeTarget.name}</strong>
             </p>
@@ -340,7 +341,7 @@ const StudentsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
               autoFocus
             />
             <p className="text-xs text-amber-300 mb-3">
-              ⚠️ سيُرسل الطلب للمدير. عند "تم الإرسال" يُجمّد الطالب.
+              <LuTriangleAlert className="inline-block align-middle" /> سيُرسل الطلب للمدير. عند "تم الإرسال" يُجمّد الطالب.
             </p>
 
             <div className="flex gap-2">

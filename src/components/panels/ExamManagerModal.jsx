@@ -7,6 +7,7 @@ import {
 import { createExam, updateExam, regradeExamResults } from '../../services/exams';
 import { sendExamCorrectionNotification } from '../../utils/notifications';
 import { EXAM_CORRECTION_MODE } from '../../constants';
+import { LuPencil, LuPlus, LuTriangleAlert } from 'react-icons/lu';
 
 const parseDateTimeStr = (str) => {
   if (!str || !str.trim()) return null;
@@ -300,7 +301,7 @@ const ExamManagerModal = ({ isOpen, onClose, classes, teacherId, exam = null }) 
             </button>
             <div>
               <h2 className="text-2xl font-bold text-orange-300">
-                {isEditMode ? '✏️ تعديل الاختبار' : '➕ إنشاء اختبار جديد'}
+                {isEditMode ? <><LuPencil className="inline-block align-middle" /> تعديل الاختبار</> : <><LuPlus className="inline-block align-middle" /> إنشاء اختبار جديد</>}
               </h2>
               <p className="text-xs text-gray-400 mt-0.5">
                 {step === 'settings' ? 'الخطوة 1 من 2: إعدادات الاختبار' : 'الخطوة 2 من 2: الأسئلة'}
@@ -333,7 +334,7 @@ const ExamManagerModal = ({ isOpen, onClose, classes, teacherId, exam = null }) 
                   className={`${inputBaseClass} ${settingsErrors.title ? inputErrorClass : inputNormalClass}`}
                   placeholder="مثال: اختبار الوحدة الأولى"
                 />
-                {settingsErrors.title && <p className={errorMsgClass}>⚠️ {settingsErrors.title}</p>}
+                {settingsErrors.title && <p className={errorMsgClass}><LuTriangleAlert className="inline-block align-middle" /> {settingsErrors.title}</p>}
               </div>
 
               <div>
@@ -386,7 +387,7 @@ const ExamManagerModal = ({ isOpen, onClose, classes, teacherId, exam = null }) 
                   min="1"
                   placeholder="اتركه فارغاً لاختبار بدون مؤقت"
                 />
-                {settingsErrors.duration && <p className={errorMsgClass}>⚠️ {settingsErrors.duration}</p>}
+                {settingsErrors.duration && <p className={errorMsgClass}><LuTriangleAlert className="inline-block align-middle" /> {settingsErrors.duration}</p>}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -402,7 +403,7 @@ const ExamManagerModal = ({ isOpen, onClose, classes, teacherId, exam = null }) 
                     className={`${inputBaseClass} font-mono text-sm text-center ${settingsErrors.startTime ? inputErrorClass : inputNormalClass}`}
                     dir="ltr"
                   />
-                  {settingsErrors.startTime && <p className={errorMsgClass}>⚠️ {settingsErrors.startTime}</p>}
+                  {settingsErrors.startTime && <p className={errorMsgClass}><LuTriangleAlert className="inline-block align-middle" /> {settingsErrors.startTime}</p>}
                 </div>
                 <div>
                   <label className="block text-sm text-gray-300 mb-1 font-bold">
@@ -416,7 +417,7 @@ const ExamManagerModal = ({ isOpen, onClose, classes, teacherId, exam = null }) 
                     className={`${inputBaseClass} font-mono text-sm text-center ${settingsErrors.endTime ? inputErrorClass : inputNormalClass}`}
                     dir="ltr"
                   />
-                  {settingsErrors.endTime && <p className={errorMsgClass}>⚠️ {settingsErrors.endTime}</p>}
+                  {settingsErrors.endTime && <p className={errorMsgClass}><LuTriangleAlert className="inline-block align-middle" /> {settingsErrors.endTime}</p>}
                 </div>
               </div>
 
@@ -445,7 +446,7 @@ const ExamManagerModal = ({ isOpen, onClose, classes, teacherId, exam = null }) 
                     ))
                   )}
                 </div>
-                {settingsErrors.classes && <p className={errorMsgClass}>⚠️ {settingsErrors.classes}</p>}
+                {settingsErrors.classes && <p className={errorMsgClass}><LuTriangleAlert className="inline-block align-middle" /> {settingsErrors.classes}</p>}
               </div>
             </div>
           )}
@@ -487,7 +488,7 @@ const ExamManagerModal = ({ isOpen, onClose, classes, teacherId, exam = null }) 
                   {q.type === 'mcq' && (
                     <div className="space-y-2">
                       <p className="text-[11px] text-amber-300 mb-1">
-                        ⚠️ اضغط زر الراديو بجانب الخيار الصحيح لتحديده
+                        <LuTriangleAlert className="inline-block align-middle" /> اضغط زر الراديو بجانب الخيار الصحيح لتحديده
                       </p>
                       {q.options.map((opt, i) => (
                         <div key={i} className="flex items-center gap-2">
@@ -557,7 +558,7 @@ const ExamManagerModal = ({ isOpen, onClose, classes, teacherId, exam = null }) 
                   )}
 
                   {questionsErrors[q.id] && (
-                    <p className={errorMsgClass}>⚠️ {questionsErrors[q.id]}</p>
+                    <p className={errorMsgClass}><LuTriangleAlert className="inline-block align-middle" /> {questionsErrors[q.id]}</p>
                   )}
                 </div>
               ))}

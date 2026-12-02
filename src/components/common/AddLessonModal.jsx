@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { FaClock, FaSave, FaTrash, FaPlus } from 'react-icons/fa';
 import { generateId } from '../../utils/helpers';
+import { LuTriangleAlert } from 'react-icons/lu';
 
 // دالة لجلب التاريخ المحلي بدقة لتفادي مشاكل التوقيت العالمي
 const getLocalDateStr = (dateVal) => {
@@ -58,7 +59,7 @@ export const AddLessonModal = ({ isOpen, onClose, onSubmit, initialTimes = [], c
       if (isNaN(d.getTime()) || !s.time) return;
       d.setHours(s.time.hours, s.time.minutes, 0, 0);
       if (d.getTime() <= nowMs) {
-        toast(`⚠️ الموعد #${i + 1} في الماضي ولن يظهر له عدّاد. اختر تاريخاً ووقتاً قادمين.`, { icon: '⚠️', duration: 6000 });
+        toast(`الموعد #${i + 1} في الماضي ولن يظهر له عدّاد. اختر تاريخاً ووقتاً قادمين.`, { icon: <LuTriangleAlert />, duration: 6000 });
       }
     });
     const times = schedules.map(s => ({

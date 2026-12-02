@@ -18,17 +18,17 @@ export const useDynamicBackground = () => {
     document.head.appendChild(style);
 
     const darkGradients = [
-      'linear-gradient(135deg, #0f172a, #1e1b4b, #311042)',
-      'linear-gradient(135deg, #090d16, #111827, #1f2937)',
-      'linear-gradient(135deg, #020617, #0f172a, #1e293b)',
-      'linear-gradient(135deg, #070a13, #161224, #281432)'
+      'linear-gradient(135deg, #0a1224, #0f1c3d, #0a1330)',
+      'linear-gradient(135deg, #070d22, #0c1733, #111d38)',
+      'linear-gradient(135deg, #0a1224, #101a33, #0c162b)',
+      'linear-gradient(135deg, #080f20, #0e1830, #131f3a)'
     ];
 
     const lightGradients = [
-      'linear-gradient(135deg, #f4f9fd, #e0f2fe, #f8fafc)',
-      'linear-gradient(135deg, #ffffff, #f0fdf4, #eff6ff)',
-      'linear-gradient(135deg, #f8fafc, #e0f2fe, #f1f5f9)',
-      'linear-gradient(135deg, #ffffff, #f4f9fd, #fdf4ff)'
+      'linear-gradient(135deg, #f7f5ee, #f1eee3, #faf8f2)',
+      'linear-gradient(135deg, #faf8f2, #f3efe3, #f6f3ea)',
+      'linear-gradient(135deg, #f5f3ec, #efebdd, #f8f6ef)',
+      'linear-gradient(135deg, #f8f6ef, #f2eee2, #f5f3ec)'
     ];
 
     let currentIndex = 0;

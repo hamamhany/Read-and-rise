@@ -2,6 +2,7 @@
 // صفحة تسجيل الطالب العامة — مستقلة تماماً عن بقية الموقع (لا تسجيل دخول، لا قراءة مباشرة من Firestore)
 import React, { useEffect, useState } from 'react';
 import { callRegistrationApi } from '../services/registration';
+import { LuCircleCheck, LuTriangleAlert } from 'react-icons/lu';
 
 const toLatin = (s) =>
   String(s ?? '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -87,7 +88,7 @@ const RegisterPage = () => {
     return (
       <Shell>
         <div className="text-center py-6">
-          <div className="text-5xl mb-3">⚠️</div>
+          <div className="text-5xl mb-3"><LuTriangleAlert className="inline-block align-middle" /></div>
           <p className="text-red-600 dark:text-red-300 font-bold">{errorMsg}</p>
           <p className="text-sm text-slate-500 dark:text-gray-400 mt-2">تأكد من الرابط أو تواصل مع الجهة التي أرسلته لك.</p>
         </div>
@@ -99,7 +100,7 @@ const RegisterPage = () => {
     return (
       <Shell>
         <div className="text-center py-4 space-y-3">
-          <div className="text-5xl">✅</div>
+          <div className="text-5xl"><LuCircleCheck className="inline-block align-middle" /></div>
           <p className="text-green-600 dark:text-green-300 font-bold text-lg">تم استلام طلبك بنجاح</p>
           <div className="bg-slate-100 dark:bg-gray-800 rounded-xl p-4">
             <p className="text-xs text-slate-500 dark:text-gray-400">رقم طلبك (احتفظ به)</p>

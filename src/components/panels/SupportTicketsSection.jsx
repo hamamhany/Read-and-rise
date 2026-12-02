@@ -9,6 +9,7 @@ import { SUPPORT_TICKET_STATUS } from '../../constants';
 import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import SupportChat from '../common/SupportChat';
+import { LuFileText, LuLightbulb, LuX } from 'react-icons/lu';
 
 const SupportTicketsSection = ({ user }) => {
   const [unassigned, setUnassigned] = useState([]);
@@ -55,12 +56,12 @@ const SupportTicketsSection = ({ user }) => {
     const idsToOpen = [...selectedIds];
 
     try {
-      // ✅ التحويل: يستخدم transferToManager الحقيقية → تظهر كتذكرة بانتظار حل عند المدير
+      // التحويل: يستخدم transferToManager الحقيقية → تظهر كتذكرة بانتظار حل عند المدير
       if (action === 'transfer') {
         for (const id of idsToOpen) {
           await transferToManager(id, user.name || user.username || 'مشرف');
         }
-        toast.success('✅ تم تحويل التذاكر للمدير — ستظهر عنده كتذكرة بانتظار الحل');
+        toast.success('تم تحويل التذاكر للمدير — ستظهر عنده كتذكرة بانتظار الحل');
         setSelectedIds([]);
         setShowExplorer(false);
         return;
@@ -91,7 +92,7 @@ const SupportTicketsSection = ({ user }) => {
       await batch.commit();
 
       if (action === 'claim') {
-        toast.success('✅ تم استلام التذاكر المحددة');
+        toast.success('تم استلام التذاكر المحددة');
         setSelectedIds([]);
         setShowExplorer(false);
         if (idsToOpen.length > 0) {
@@ -99,7 +100,7 @@ const SupportTicketsSection = ({ user }) => {
         }
         return;
       }
-      if (action === 'close') toast.success('✅ تم إغلاق التذاكر');
+      if (action === 'close') toast.success('تم إغلاق التذاكر');
 
       setSelectedIds([]);
       setShowExplorer(false);
@@ -137,16 +138,16 @@ const SupportTicketsSection = ({ user }) => {
                     <p className="text-white text-sm font-medium truncate">{t.studentName}</p>
                     {t.status === SUPPORT_TICKET_STATUS.NEEDS_COMPLETION && (
                       <span className="text-[10px] bg-yellow-500/20 text-yellow-300 px-1.5 py-0.5 rounded whitespace-nowrap">
-                        📝 بحاجة إلى إكمال
+                        <LuFileText className="inline-block align-middle" /> بحاجة إلى إكمال
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-gray-400">
-                    {t.status === SUPPORT_TICKET_STATUS.SUPERVISOR_ENDED ? '⏳ بانتظار تأكيد الطالب'
-                      : t.status === SUPPORT_TICKET_STATUS.AWAITING_RATING ? '⭐ بانتظار التقييم'
-                      : t.status === SUPPORT_TICKET_STATUS.NEEDS_COMPLETION ? '📝 بحاجة إلى إكمال المحادثة'
-                      : t.status === SUPPORT_TICKET_STATUS.REPORTED ? '🔒 محوّلة للمراجعة'
-                      : '💬 جارية'}
+                    {t.status === SUPPORT_TICKET_STATUS.SUPERVISOR_ENDED ? 'بانتظار تأكيد الطالب'
+                      : t.status === SUPPORT_TICKET_STATUS.AWAITING_RATING ? 'بانتظار التقييم'
+                      : t.status === SUPPORT_TICKET_STATUS.NEEDS_COMPLETION ? 'بحاجة إلى إكمال المحادثة'
+                      : t.status === SUPPORT_TICKET_STATUS.REPORTED ? 'محوّلة للمراجعة'
+                      : 'جارية'}
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -175,11 +176,11 @@ const SupportTicketsSection = ({ user }) => {
 
             <div className="flex justify-between items-center p-4 border-b border-gray-700">
               <h3 className="text-lg font-bold text-cyan-300">التذاكر غير المحجوزة ({unassigned.length})</h3>
-              <button onClick={() => setShowExplorer(false)} className="text-gray-400 hover:text-white text-2xl">✕</button>
+              <button onClick={() => setShowExplorer(false)} className="text-gray-400 hover:text-white text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              <p className="text-xs text-gray-400 mb-2">💡 اضغط على المربع لتحديد التذاكر (بحد أقصى 5)، أو اضغط على التذكرة لفتحها وقراءتها.</p>
+              <p className="text-xs text-gray-400 mb-2"><LuLightbulb className="inline-block align-middle" /> اضغط على المربع لتحديد التذاكر (بحد أقصى 5)، أو اضغط على التذكرة لفتحها وقراءتها.</p>
 
               {displayedTickets.map(t => {
                 const isSelected = selectedIds.includes(t.id);
@@ -201,7 +202,7 @@ const SupportTicketsSection = ({ user }) => {
                         <p className="text-white text-sm font-medium truncate">{t.studentName}</p>
                         {t.status === SUPPORT_TICKET_STATUS.NEEDS_COMPLETION && (
                           <span className="text-[10px] bg-yellow-500/20 text-yellow-300 px-1.5 py-0.5 rounded whitespace-nowrap">
-                            📝 بحاجة إلى إكمال
+                            <LuFileText className="inline-block align-middle" /> بحاجة إلى إكمال
                           </span>
                         )}
                       </div>

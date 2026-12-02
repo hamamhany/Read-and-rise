@@ -43,6 +43,7 @@ import {
   startLiveSession, endLiveSession, subscribeToLiveSessions
 } from '../../services/liveSessions';
 import { syncGlobalNextLesson } from '../../services/nextLesson';
+import { LuCircleCheck, LuCircleDot, LuGlobe, LuGraduationCap, LuHourglass, LuInfo, LuMail, LuMegaphone, LuPin, LuSave, LuSchool, LuShield, LuTriangleAlert, LuUsers, LuX } from 'react-icons/lu';
 
 const TeacherPanel = ({ user, onLogout }) => {
   const confirm = useConfirm();
@@ -90,7 +91,7 @@ const TeacherPanel = ({ user, onLogout }) => {
   const [startingRoom, setStartingRoom] = useState(false);
   const [liveSessions, setLiveSessions] = useState([]);
 
-  // ✅ الإعلانات العامة للمعلم
+  // الإعلانات العامة للمعلم
   const [announcements, setAnnouncements] = useState([]);
   const [showAnnouncementModal, setShowAnnouncementModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
@@ -206,7 +207,7 @@ const TeacherPanel = ({ user, onLogout }) => {
         }
       });
 
-      toast.success(`✅ تم إرسال طلب الإنذار رقم ${newWarningNumber} للمدير للموافقة.`);
+      toast.success(`تم إرسال طلب الإنذار رقم ${newWarningNumber} للمدير للموافقة.`);
       setShowWarningModal(false);
       setSelectedStudentForWarning(null);
     } catch (err) {
@@ -246,7 +247,7 @@ const TeacherPanel = ({ user, onLogout }) => {
         payload: {}
       });
 
-      toast.success('✅ تم قبول التغييرات.');
+      toast.success('تم قبول التغييرات.');
       setShowReviewModal(false);
     } catch (err) { toast.error('فشل القبول: ' + err.message); }
   };
@@ -277,7 +278,7 @@ const TeacherPanel = ({ user, onLogout }) => {
         payload: { reason: 'عدم مطابقة الوثائق الرسمية / الحاجة لتقديم إثبات رسمي آخر' }
       });
 
-      toast.success('✅ تم رفض التغييرات.');
+      toast.success('تم رفض التغييرات.');
       setShowReviewModal(false);
     } catch (err) { toast.error('فشل الرفض: ' + err.message); }
   };
@@ -299,7 +300,7 @@ const TeacherPanel = ({ user, onLogout }) => {
       await updateDoc(doc(db, 'teachers', user.id), {
         homeworks: arrayUnion(newHwItem), updatedAt: serverTimestamp()
       });
-      toast.success(is_draft ? '💾 تم حفظ المسودة!' : '✅ تم نشر الواجب!');
+      toast.success(is_draft ? 'تم حفظ المسودة!' : 'تم نشر الواجب!');
       setShowAssignmentModal(false);
       setSelectedAssignmentType(null);
     } catch (err) { toast.error('فشل الحفظ: ' + err.message); }
@@ -315,7 +316,7 @@ const TeacherPanel = ({ user, onLogout }) => {
     try {
       const timesWithId = times.map(t => ({ ...t, id: t.id || generateId() }));
 
-      // ✅ تحديث فوري لشاشة المعلم قبل انتظار السيرفر
+      // تحديث فوري لشاشة المعلم قبل انتظار السيرفر
       const oldSigs = new Set((lessonTimes || []).map(lessonSignature));
       const addedTimes = timesWithId.filter(t => !oldSigs.has(lessonSignature(t)));
       const lastAdded = addedTimes.length > 0 ? addedTimes[addedTimes.length - 1] : null;
@@ -328,12 +329,12 @@ const TeacherPanel = ({ user, onLogout }) => {
       setLessonTick(t => t + 1);
 
       setShowLessonModal(false);
-      toast.success('✅ تم تحديث المواعيد بنجاح!');
+      toast.success('تم تحديث المواعيد بنجاح!');
 
       await updateDoc(doc(db, 'teachers', user.id), {
         lessonTimes: timesWithId, updatedAt: serverTimestamp()
       });
-      // ✅ يحدّث "الحصة القادمة" العامة إن كان موعدي أقرب (بدون انتظار)
+      // يحدّث "الحصة القادمة" العامة إن كان موعدي أقرب (بدون انتظار)
       syncGlobalNextLesson(user.id, timesWithId);
     } catch (err) { toast.error('فشل التحديث: ' + err.message); }
   };
@@ -370,7 +371,7 @@ const TeacherPanel = ({ user, onLogout }) => {
           body: sanitizeInput(generalMessageText)
         }
       });
-      toast.success('✅ تم حفظ الرسالة كطلب معلّق.');
+      toast.success('تم حفظ الرسالة كطلب معلّق.');
       setShowGeneralMessageModal(false);
       setGeneralMessageSubject('');
       setGeneralMessageText('');
@@ -462,7 +463,7 @@ const TeacherPanel = ({ user, onLogout }) => {
     return () => { unsubTeacher(); unsubStudents(); unsubClasses(); unsubPending(); unsubNotif(); };
   }, [user.id]);
 
-  // ✅ جلب الإعلانات العامة (المنشورة + المعلقة من هذا المعلم)
+  // جلب الإعلانات العامة (المنشورة + المعلقة من هذا المعلم)
   useEffect(() => {
     const q = query(collection(db, 'announcements'), orderBy('createdAt', 'desc'));
     const unsub = onSnapshot(q, (snap) => {
@@ -614,7 +615,7 @@ const TeacherPanel = ({ user, onLogout }) => {
 
       await sendNotificationToStudents([selectedClassForLesson], 'إلغاء الحصة القادمة', body, 'class_cancellation');
 
-      toast.success('✅ تم تأجيل الحصة وإرسال الإشعار للطلاب');
+      toast.success('تم تأجيل الحصة وإرسال الإشعار للطلاب');
     } catch (e) {
       toast.error('فشل: ' + e.message);
     }
@@ -642,13 +643,13 @@ const TeacherPanel = ({ user, onLogout }) => {
     if (!ok) return;
     try {
       await endLiveSession(selectedClassForLesson);
-      toast.success('✅ تم إنهاء الحصة.');
+      toast.success('تم إنهاء الحصة.');
     } catch (err) {
       toast.error('تعذر إنهاء الحصة: ' + (err.message || ''));
     }
   };
 
-  // ✅ فحص وإرسال الإعلان من المعلم
+  // فحص وإرسال الإعلان من المعلم
   const handleCreateAnnouncement = async () => {
     const title = sanitizeInput(announcementTitle);
     const body = sanitizeInput(announcementBody);
@@ -676,9 +677,9 @@ const TeacherPanel = ({ user, onLogout }) => {
         });
 
         if (moderationResult.safe && !moderationResult.error) {
-          toast.success('✅ المحتوى آمن — تم النشر');
+          toast.success('المحتوى آمن — تم النشر');
         } else {
-          toast.success('✅ تم إرسال الإعلان للمدير للمراجعة');
+          toast.success('تم إرسال الإعلان للمدير للمراجعة');
         }
       }
       setAnnouncementTitle(''); setAnnouncementBody(''); setCharCount(0);
@@ -713,7 +714,7 @@ const TeacherPanel = ({ user, onLogout }) => {
   const getAudienceBadge = (item) => {
     const aud = item.audience || 'all_students';
     const label = item.audienceLabel || ANNOUNCEMENT_AUDIENCE_LABELS[aud] || 'الجميع';
-    const icons = { all_system: '🌐', all_students: '👥', all_teachers: '🎓', all_supervisors: '🛡️', classes: '🏫' };
+    const AudIcon = ({ all_system: LuGlobe, all_students: LuUsers, all_teachers: LuGraduationCap, all_supervisors: LuShield, classes: LuSchool })[aud] || LuMegaphone;
     const colors = {
       all_system: 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40',
       all_students: 'text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/40',
@@ -723,7 +724,7 @@ const TeacherPanel = ({ user, onLogout }) => {
     };
     return (
       <span className={`text-xs px-2 py-0.5 rounded-full ${colors[aud] || colors.all_students}`}>
-        {icons[aud] || '📢'} {label}
+        <AudIcon className="inline-block align-middle" /> {label}
         {aud === 'classes' && item.targetClassIds?.length > 0 && ` (${item.targetClassIds.length})`}
       </span>
     );
@@ -731,10 +732,10 @@ const TeacherPanel = ({ user, onLogout }) => {
 
   const getAnnouncementStatusBadge = (item) => {
     if (item.status === 'pending_approval') {
-      return <span className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full">⏳ بانتظار المدير</span>;
+      return <span className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full"><LuHourglass className="inline-block align-middle" /> بانتظار المدير</span>;
     }
     if (item.status === 'active') {
-      return <span className="text-xs text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 rounded-full">✅ منشور</span>;
+      return <span className="text-xs text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 rounded-full"><LuCircleCheck className="inline-block align-middle" /> منشور</span>;
     }
     return null;
   };
@@ -833,7 +834,7 @@ const TeacherPanel = ({ user, onLogout }) => {
             )}
             {selectedSession && (
               <p className="text-xs text-green-700 dark:text-green-300 mt-2 text-center">
-                🟢 الحصة مفتوحة الآن لهذه الشعبة — الطلاب يرون زر الانضمام.
+                <LuCircleDot className="inline-block align-middle" /> الحصة مفتوحة الآن لهذه الشعبة — الطلاب يرون زر الانضمام.
               </p>
             )}
             {lessonRoomClassId && (
@@ -860,7 +861,7 @@ const TeacherPanel = ({ user, onLogout }) => {
                     {hw.section && classes.find(c => c.id === hw.section) && (
                       <span className="text-xs bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded-full">{classes.find(c => c.id === hw.section).name}</span>
                     )}
-                    {hw.is_draft && <span className="text-xs bg-yellow-500/20 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full mr-2">💾 مسودة</span>}
+                    {hw.is_draft && <span className="text-xs bg-yellow-500/20 text-yellow-700 dark:text-yellow-300 px-2 py-0.5 rounded-full mr-2"><LuSave className="inline-block align-middle" /> مسودة</span>}
                   </div>
                   <button onClick={() => deleteHomework(hw.id)} className="p-1.5 bg-red-100 dark:bg-red-600/30 text-red-700 dark:text-red-300 rounded-lg border border-red-300 dark:border-red-500/30 hover:bg-red-600/50 text-xs"><FaTrashAlt /></button>
                 </div>
@@ -869,7 +870,7 @@ const TeacherPanel = ({ user, onLogout }) => {
           ) : <p className="text-slate-500 dark:text-gray-400 text-center py-4">لا توجد واجبات.</p>}
         </div>
 
-        {/* ✅ قسم الإعلانات العامة للمعلم */}
+        {/* قسم الإعلانات العامة للمعلم */}
         <div className="bg-slate-50 dark:bg-gray-800/60 p-6 rounded-2xl border border-amber-300 dark:border-amber-500/20">
           <div className="flex justify-between items-center flex-wrap gap-3 mb-4">
             <h3 className="text-xl font-semibold text-amber-700 dark:text-amber-300">
@@ -887,7 +888,7 @@ const TeacherPanel = ({ user, onLogout }) => {
             </button>
           </div>
           <div className="bg-amber-500/10 border border-amber-300 dark:border-amber-500/20 rounded-lg p-2 text-xs text-amber-800 dark:text-amber-200 mb-3">
-            ℹ️ يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong>. إن كان آمناً يُنشر فوراً، وإلا يُرسل للمدير.
+            <LuInfo className="inline-block align-middle" /> يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong>. إن كان آمناً يُنشر فوراً، وإلا يُرسل للمدير.
           </div>
           {announcements.length === 0 ? (
             <p className="text-slate-500 dark:text-gray-400 text-center py-4">لا توجد إشعارات.</p>
@@ -976,7 +977,7 @@ const TeacherPanel = ({ user, onLogout }) => {
         </div>
       </div>
 
-      {/* ✅ Modal إعلان المعلم */}
+      {/* Modal إعلان المعلم */}
       {showAnnouncementModal && (
         <div className="fixed inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowAnnouncementModal(false)}>
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-2xl w-full border border-amber-300 dark:border-amber-500/30 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
@@ -988,7 +989,7 @@ const TeacherPanel = ({ user, onLogout }) => {
             </div>
 
             <div className="bg-amber-500/10 border border-amber-300 dark:border-amber-500/20 rounded-lg p-2 text-xs text-amber-800 dark:text-amber-200 mb-3">
-              ℹ️ يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong> قبل الإرسال.
+              <LuInfo className="inline-block align-middle" /> يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong> قبل الإرسال.
             </div>
 
             <div className="space-y-4">
@@ -1004,7 +1005,7 @@ const TeacherPanel = ({ user, onLogout }) => {
               </div>
 
               <div className="bg-purple-500/10 border border-purple-300 dark:border-purple-500/20 rounded-lg p-2 text-xs text-purple-800 dark:text-purple-200">
-                🏫 سيصل هذا الإشعار لطلاب شعبك فقط.
+                <LuSchool className="inline-block align-middle" /> سيصل هذا الإشعار لطلاب شعبك فقط.
               </div>
 
               <div className="flex gap-3">
@@ -1040,7 +1041,7 @@ const TeacherPanel = ({ user, onLogout }) => {
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-4xl w-full max-h-[80vh] overflow-y-auto border border-slate-200 dark:border-gray-700" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-semibold text-blue-700 dark:text-blue-300">قائمة الطلاب ({myStudents.length})</h3>
-              <button onClick={() => setShowStudentsModal(false)} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl">✕</button>
+              <button onClick={() => setShowStudentsModal(false)} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
             <div className="space-y-3">
               {myStudents.map(s => {
@@ -1052,7 +1053,7 @@ const TeacherPanel = ({ user, onLogout }) => {
                       <span className="text-slate-900 dark:text-white text-sm font-medium">{s.name || s.username}</span>
                       {s.serialNumber && <span className="text-xs text-cyan-700 dark:text-cyan-300 font-mono" dir="ltr">#{s.serialNumber}</span>}
                       <span className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-2 py-0.5 rounded border border-blue-300 dark:border-blue-500/20">الشعب: {classNames}</span>
-                      {s.isFrozen && <span className="text-xs text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 px-2 py-0.5 rounded">⏳ مجمد</span>}
+                      {s.isFrozen && <span className="text-xs text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 px-2 py-0.5 rounded"><LuHourglass className="inline-block align-middle" /> مجمد</span>}
                       <span className="text-xs text-yellow-700 dark:text-yellow-300 bg-yellow-50 dark:bg-yellow-950/40 px-2 py-0.5 rounded border border-yellow-300 dark:border-yellow-500/30">الإنذارات: {warningCount}/3</span>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -1096,7 +1097,7 @@ const TeacherPanel = ({ user, onLogout }) => {
               <input type="text" className="bg-white dark:bg-gray-800 w-full text-right p-2 border border-slate-200 dark:border-gray-600 rounded-md text-slate-900 dark:text-white" placeholder="الموضوع" value={generalMessageSubject} onChange={(e) => setGeneralMessageSubject(e.target.value)} />
               <textarea className="bg-white dark:bg-gray-800 w-full h-32 text-right p-2 border border-slate-200 dark:border-gray-600 rounded-md text-slate-900 dark:text-white resize-none" placeholder="نص الرسالة..." value={generalMessageText} onChange={(e) => setGeneralMessageText(e.target.value)} />
               <div className="bg-blue-500/10 p-3 rounded-xl border border-blue-300 dark:border-blue-500/20 text-xs text-blue-800 dark:text-blue-200">
-                📨 سيتم حفظ الرسالة كطلب معلّق، ولن تُرسل إلا بعد اعتماد <strong>مدير النظام</strong>.
+                <LuMail className="inline-block align-middle" /> سيتم حفظ الرسالة كطلب معلّق، ولن تُرسل إلا بعد اعتماد <strong>مدير النظام</strong>.
               </div>
               <div className="flex gap-3">
                 <button onClick={handleSaveGeneralMessage} className="btn-primary bg-green-600 hover:bg-green-700 px-6 py-2 rounded-md text-white"><FaPaperPlane className="inline-block me-2" /> حفظ الطلب</button>
@@ -1113,7 +1114,7 @@ const TeacherPanel = ({ user, onLogout }) => {
             <h3 className="text-xl font-semibold text-blue-700 dark:text-blue-300 mb-4"><FaClipboardList className="inline-block me-2" /> مراجعة طلب التعديل</h3>
             <p className="text-slate-700 dark:text-gray-300 text-sm mb-3">الطالب: <strong>{selectedReviewStudent.name}</strong></p>
             <div className="bg-amber-500/10 p-3 rounded-xl border border-amber-300 dark:border-amber-500/30 text-xs text-amber-800 dark:text-amber-200 mb-3">
-              ⚠️ إشعار الموافقة/الرفض سيُرسل لولي الأمر بعد اعتماد <strong>مدير النظام</strong>.
+              <LuTriangleAlert className="inline-block align-middle" /> إشعار الموافقة/الرفض سيُرسل لولي الأمر بعد اعتماد <strong>مدير النظام</strong>.
             </div>
             <div className="flex gap-3 mt-4">
               <button onClick={() => acceptReview(selectedReviewStudent.id)} className="btn-primary bg-green-600 px-6 py-2 rounded-md text-white"><FaCheckCircle className="inline-block me-2" /> قبول</button>
@@ -1147,12 +1148,12 @@ const TeacherPanel = ({ user, onLogout }) => {
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-lg w-full max-h-[70vh] overflow-y-auto border border-slate-200 dark:border-gray-700" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-semibold text-purple-700 dark:text-purple-300"><FaBell className="inline-block me-2" /> الإشعارات</h3>
-              <button onClick={handleCloseNotifications} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl">✕</button>
+              <button onClick={handleCloseNotifications} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
-            <p className="text-xs text-slate-500 dark:text-gray-500 mb-3">📌 ستُحذف تلقائياً عند الإغلاق.</p>
+            <p className="text-xs text-slate-500 dark:text-gray-500 mb-3"><LuPin className="inline-block align-middle" /> ستُحذف تلقائياً عند الإغلاق.</p>
             {!notificationsActive && (
               <div className="mb-4 p-3 bg-yellow-500/10 rounded-xl border border-yellow-300 dark:border-yellow-500/20 text-yellow-800 dark:text-yellow-200 text-sm">
-                ⚠️ الإشعارات غير مفعلة. اضغط على زر الجرس لتفعيلها.
+                <LuTriangleAlert className="inline-block align-middle" /> الإشعارات غير مفعلة. اضغط على زر الجرس لتفعيلها.
               </div>
             )}
             {notifications.length === 0 ? (

@@ -24,6 +24,7 @@ import { generateRequestCode, upsertHistory } from '../../services/requestCodes'
 import { approveStudentClassChange, rejectStudentClassChange, PENDING_CLASS_CHANGE_STATUS } from '../../services/classes';
 import { getActiveExamsForStudent, getStudentAttemptsCount, getStudentExamResult } from '../../services/exams';
 import JitsiRoom, { enterFullscreen } from '../common/JitsiRoom';
+import { LuClipboardList, LuHourglass, LuMail, LuMinus, LuPin, LuPlus, LuTarget, LuTriangleAlert, LuX } from 'react-icons/lu';
 
 const StudentPanel = ({ user, onLogout }) => {
   const confirm = useConfirm();
@@ -34,7 +35,7 @@ const StudentPanel = ({ user, onLogout }) => {
   const classIdsRef = useRef([]);
   const classTeacherIdsRef = useRef([]);
 
-  // 🔒 كل شعبة منفصلة: يرى الطالب فقط مواعيد وواجبات شعبه هو (وليس شعب غيره ولا معلمين آخرين)
+  // كل شعبة منفصلة: يرى الطالب فقط مواعيد وواجبات شعبه هو (وليس شعب غيره ولا معلمين آخرين)
   const applyTeacherDoc = () => {
     const docs = teacherDocsRef.current;
     if (!docs.length) return;
@@ -111,7 +112,7 @@ const StudentPanel = ({ user, onLogout }) => {
   const [, setLiveTick] = useState(0);
   const absenceProcessedRef = useRef(false);
 
-  // ✅ طلب تعديل الشعب من المشرف — بانتظار موافقة الطالب
+  // طلب تعديل الشعب من المشرف — بانتظار موافقة الطالب
   const [pendingClassChange, setPendingClassChange] = useState(null);
   const [showClassChangeModal, setShowClassChangeModal] = useState(false);
   const [processingClassChange, setProcessingClassChange] = useState(false);
@@ -274,13 +275,13 @@ const StudentPanel = ({ user, onLogout }) => {
           setReviewResult(data.reviewResult);
           setReviewExpiry(data.reviewExpiry);
         }
-        // ✅ طلب تعديل شعب
+        // طلب تعديل شعب
         await detectPendingClassChange(data);
       }
     } catch (err) { console.error(err); }
   };
 
-  // ✅ دالة مساعدة لاكتشاف طلب تعديل الشعب وتحميل الأسماء
+  // دالة مساعدة لاكتشاف طلب تعديل الشعب وتحميل الأسماء
   const detectPendingClassChange = async (data) => {
     if (data?.pendingClassChangeStatus === PENDING_CLASS_CHANGE_STATUS.PENDING && data?.pendingClassChange) {
       setPendingClassChange(data.pendingClassChange);
@@ -347,7 +348,7 @@ const StudentPanel = ({ user, onLogout }) => {
           setReviewResult(data.reviewResult);
           setReviewExpiry(data.reviewExpiry);
         }
-        // ✅ اكتشاف طلب تعديل الشعب
+        // اكتشاف طلب تعديل الشعب
         await detectPendingClassChange(data);
       }
     });
@@ -363,12 +364,12 @@ const StudentPanel = ({ user, onLogout }) => {
     return () => { unsubscribeTeacher(); unsubscribeProfile(); unsubscribeNotif(); };
   }, [user.id]);
 
-  // ✅ موافقة الطالب على تعديل الشعب
+  // موافقة الطالب على تعديل الشعب
   const handleApproveClassChange = async () => {
     setProcessingClassChange(true);
     try {
       await approveStudentClassChange(user.id);
-      toast.success('✅ تمت الموافقة على تعديل شعبك وتم تطبيقها');
+      toast.success('تمت الموافقة على تعديل شعبك وتم تطبيقها');
       setShowClassChangeModal(false);
       setPendingClassChange(null);
     } catch (e) {
@@ -378,7 +379,7 @@ const StudentPanel = ({ user, onLogout }) => {
     }
   };
 
-  // ✅ رفض الطالب تعديل الشعب
+  // رفض الطالب تعديل الشعب
   const handleRejectClassChange = async () => {
     const ok = await confirm(
       'رفض تعديل الشعب',
@@ -566,7 +567,7 @@ const StudentPanel = ({ user, onLogout }) => {
         consecutiveAbsences: 0,
         absenceWarningSent: false
       } : prev);
-      toast.success('✅ تم تسجيل حضورك بنجاح!');
+      toast.success('تم تسجيل حضورك بنجاح!');
     } catch (err) {
       toast.error('فشل تسجيل الحضور: ' + err.message);
     }
@@ -612,7 +613,7 @@ const StudentPanel = ({ user, onLogout }) => {
     if (Object.keys(changes).length === 0) return toast.error('لم تقم بأي تغيير.');
 
     try {
-      // 🔢 رمز تسلسلي لهذا الطلب (REQ-1001 ...)
+      // رمز تسلسلي لهذا الطلب (REQ-1001 ...)
       const requestCode = await generateRequestCode();
       const submittedAt = new Date().toISOString();
       await updateDoc(doc(db, 'profiles', user.id), {
@@ -715,7 +716,7 @@ const StudentPanel = ({ user, onLogout }) => {
           </div>
         </div>
 
-        {/* ✅ شارة طلب تعديل الشعب المعلّق */}
+        {/* شارة طلب تعديل الشعب المعلّق */}
         {pendingClassChange && (
           <div className="bg-gradient-to-br from-amber-500/20 to-yellow-500/10 border-2 border-amber-400 dark:border-amber-500/50 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
             <div className="flex items-center gap-3">
@@ -723,7 +724,7 @@ const StudentPanel = ({ user, onLogout }) => {
                 <FaExchangeAlt className="text-white" />
               </div>
               <div>
-                <p className="text-amber-800 dark:text-amber-200 font-bold text-sm">📋 لديك طلب تعديل شعب بانتظار قرارك</p>
+                <p className="text-amber-800 dark:text-amber-200 font-bold text-sm"><LuClipboardList className="inline-block align-middle" /> لديك طلب تعديل شعب بانتظار قرارك</p>
                 <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
                   {pendingClassChange.requestedByName || 'المشرف'} يقترح تعديلاً على شعبك — اضغط للمراجعة
                 </p>
@@ -789,7 +790,7 @@ const StudentPanel = ({ user, onLogout }) => {
                   className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-xl text-lg font-bold shadow-lg transition-all duration-300 transform hover:scale-105 w-full text-center block"
                 >
                   <FaVideo className="inline-block me-2" />
-                  🎯 انضم إلى غرفة الصف الآن{joinableSessions.length > 1 && sess.className ? ` — ${sess.className}` : ''}
+                  <LuTarget className="inline-block align-middle" /> انضم إلى غرفة الصف الآن{joinableSessions.length > 1 && sess.className ? ` — ${sess.className}` : ''}
                 </button>
               ))
             ) : (
@@ -806,7 +807,7 @@ const StudentPanel = ({ user, onLogout }) => {
                     ? 'bg-orange-500/20 border-orange-300 dark:border-orange-500/40 text-orange-800 dark:text-orange-200'
                     : 'bg-yellow-500/10 border-yellow-300 dark:border-yellow-500/30 text-yellow-800 dark:text-yellow-200'
               }`}>
-                ⚠️ غيابك المتتالي: <strong>{profile.consecutiveAbsences}</strong> حصة — يُرجى تسجيل الحضور فوراً
+                <LuTriangleAlert className="inline-block align-middle" /> غيابك المتتالي: <strong>{profile.consecutiveAbsences}</strong> حصة — يُرجى تسجيل الحضور فوراً
               </div>
             )}
           </div>
@@ -867,7 +868,7 @@ const StudentPanel = ({ user, onLogout }) => {
                     </p>
                   )}
                   <p className="text-[10px] text-red-700 dark:text-red-300 mt-1 bg-red-500/10 px-2 py-1 rounded inline-block border border-red-300 dark:border-red-500/30">
-                    ⚠️ محاولة واحدة فقط
+                    <LuTriangleAlert className="inline-block align-middle" /> محاولة واحدة فقط
                   </p>
                 </div>
                 <button
@@ -910,7 +911,7 @@ const StudentPanel = ({ user, onLogout }) => {
                       </p>
                       {isPending && (
                         <p className="text-[10px] text-yellow-700 dark:text-yellow-300 mt-1 bg-yellow-500/10 px-2 py-1 rounded inline-block border border-yellow-300 dark:border-yellow-500/30">
-                          ⏳ سيتم التصحيح من قبل المعلم
+                          <LuHourglass className="inline-block align-middle" /> سيتم التصحيح من قبل المعلم
                         </p>
                       )}
                     </div>
@@ -930,7 +931,7 @@ const StudentPanel = ({ user, onLogout }) => {
         )}
       </div>
 
-      {/* ✅ Modal — تعديل الشعب من المشرف */}
+      {/* Modal — تعديل الشعب من المشرف */}
       {showClassChangeModal && pendingClassChange && (
         <div
           className="fixed inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4"
@@ -948,18 +949,18 @@ const StudentPanel = ({ user, onLogout }) => {
                 onClick={() => !processingClassChange && setShowClassChangeModal(false)}
                 className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl"
               >
-                ✕
+                <LuX className="inline-block align-middle" />
               </button>
             </div>
 
             <div className="bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-200 mb-4">
-              📩 اقترح <strong>{pendingClassChange.requestedByName || 'المشرف'}</strong> تعديلاً على شعبك.
+              <LuMail className="inline-block align-middle" /> اقترح <strong>{pendingClassChange.requestedByName || 'المشرف'}</strong> تعديلاً على شعبك.
               راجع التفاصيل أدناه ثم وافق أو ارفض.
             </div>
 
             {removedNames.length > 0 && (
               <div className="bg-red-500/10 border border-red-300 dark:border-red-500/30 rounded-xl p-3 mb-3">
-                <p className="text-xs text-red-800 dark:text-red-200 font-bold mb-1">➖ شعب ستُحذف من حسابك:</p>
+                <p className="text-xs text-red-800 dark:text-red-200 font-bold mb-1"><LuMinus className="inline-block align-middle" /> شعب ستُحذف من حسابك:</p>
                 <ul className="space-y-1">
                   {removedNames.map((name, i) => (
                     <li key={i} className="text-sm text-red-700 dark:text-red-300 flex items-center gap-1">
@@ -972,7 +973,7 @@ const StudentPanel = ({ user, onLogout }) => {
 
             {addedNames.length > 0 && (
               <div className="bg-green-500/10 border border-green-300 dark:border-green-500/30 rounded-xl p-3 mb-3">
-                <p className="text-xs text-green-800 dark:text-green-200 font-bold mb-1">➕ شعب ستُضاف إليك:</p>
+                <p className="text-xs text-green-800 dark:text-green-200 font-bold mb-1"><LuPlus className="inline-block align-middle" /> شعب ستُضاف إليك:</p>
                 <ul className="space-y-1">
                   {addedNames.map((name, i) => (
                     <li key={i} className="text-sm text-green-700 dark:text-green-300 flex items-center gap-1">
@@ -1091,12 +1092,12 @@ const StudentPanel = ({ user, onLogout }) => {
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-lg w-full max-h-[70vh] overflow-y-auto border border-slate-200 dark:border-gray-700" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-semibold text-purple-700 dark:text-purple-300"><FaBell className="inline-block me-2" /> الإشعارات</h3>
-              <button onClick={handleCloseNotifications} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl">✕</button>
+              <button onClick={handleCloseNotifications} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
-            <p className="text-xs text-slate-500 dark:text-gray-500 mb-3">📌 ستُحذف الإشعارات تلقائياً عند إغلاق النافذة .</p>
+            <p className="text-xs text-slate-500 dark:text-gray-500 mb-3"><LuPin className="inline-block align-middle" /> ستُحذف الإشعارات تلقائياً عند إغلاق النافذة .</p>
             {!notificationsActive && (
               <div className="mb-4 p-3 bg-yellow-500/10 rounded-xl border border-yellow-300 dark:border-yellow-500/20 text-yellow-800 dark:text-yellow-200 text-sm">
-                ⚠️ الإشعارات غير مفعلة. اضغط على زر الجرس لتفعيلها.
+                <LuTriangleAlert className="inline-block align-middle" /> الإشعارات غير مفعلة. اضغط على زر الجرس لتفعيلها.
               </div>
             )}
             <div className="space-y-3">
@@ -1140,7 +1141,7 @@ const StudentPanel = ({ user, onLogout }) => {
             )}
             <div className="flex flex-col gap-3">
               <button onClick={handleContactTeacher} disabled={sentAccelerate} className={`btn-primary w-full py-3 rounded-md text-white ${sentAccelerate ? 'bg-slate-200 dark:bg-gray-600 cursor-not-allowed opacity-60' : 'bg-blue-600 hover:bg-blue-700'}`}>
-                {sentAccelerate ? '✅ تم إرسال الطلب' : <><FaEnvelope className="inline-block me-2" /> تسريع الطلب</>}
+                {sentAccelerate ? 'تم إرسال الطلب' : <><FaEnvelope className="inline-block me-2" /> تسريع الطلب</>}
               </button>
               <button onClick={() => setShowPendingRequestModal(false)} className="btn-primary bg-slate-200 dark:bg-gray-600 hover:bg-slate-300 dark:hover:bg-gray-700 w-full py-3 rounded-md text-slate-900 dark:text-white">إغلاق</button>
             </div>

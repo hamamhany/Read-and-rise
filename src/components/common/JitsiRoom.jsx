@@ -8,6 +8,7 @@ import {
   getDeviceId, getFreshIdToken, callLiveApi, endLiveSession,
   releaseDeviceOnUnload, subscribeToLiveSession, DEVICE_CONFLICT_MESSAGE
 } from '../../services/liveSessions';
+import { LuInfo, LuTriangleAlert, LuUser, LuVideo, LuX } from 'react-icons/lu';
 
 const HEARTBEAT_MS = 30 * 1000;
 const GUEST_POLL_MS = 4000;
@@ -176,7 +177,7 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
       if (closingRef.current) return;
       closingRef.current = true;
       shutdownApi();
-      if (message) toast(message, { icon: 'ℹ️', duration: 5000 });
+      if (message) toast(message, { icon: <LuInfo />, duration: 5000 });
       if (onCloseRef.current) onCloseRef.current();
     };
 
@@ -197,14 +198,14 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
         setIsModerator(moderator);
         try { cachedToken = await getFreshIdToken(); } catch (e) { /* ignore */ }
 
-        // ✅ جلب رقم الدعوة من الخادم للمعلم
+        // جلب رقم الدعوة من الخادم للمعلم
         if (moderator) {
           try {
             const codeRes = await callLiveApi('get-invite-code', { classId });
             if (codeRes && codeRes.inviteCode) setInviteNumber(codeRes.inviteCode);
           } catch (e) { /* ignore */ }
 
-          // ✅ استقبال طلبات الضيوف كل 4 ثوانٍ
+          // استقبال طلبات الضيوف كل 4 ثوانٍ
           guestPollTimer = setInterval(async () => {
             try {
               const listRes = await callLiveApi('guest-list', { classId });
@@ -360,7 +361,7 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
     closingRef.current = true;
     try {
       await endLiveSession(classId);
-      toast.success('✅ تم إنهاء الحصة.');
+      toast.success('تم إنهاء الحصة.');
     } catch (e) {
       toast.error('تعذر إنهاء الحصة: ' + (e.message || ''));
     }
@@ -385,7 +386,7 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
     try {
       await callLiveApi('guest-respond', { requestId, approve });
       setGuestRequests((prev) => prev.filter((r) => r.id !== requestId));
-      toast.success(approve ? '✅ تم قبول الضيف — سيدخل خلال ثوانٍ' : 'تم رفض الطلب');
+      toast.success(approve ? 'تم قبول الضيف — سيدخل خلال ثوانٍ' : 'تم رفض الطلب');
     } catch (e) {
       toast.error(e.message || 'فشل');
     }
@@ -422,14 +423,14 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
 
       <div ref={containerRef} className="absolute inset-0" />
 
-      {/* ✅ شارة طلبات الضيوف المعلقة (للمعلم فقط) */}
+      {/* شارة طلبات الضيوف المعلقة (للمعلم فقط) */}
       {isModerator && guestRequests.length > 0 && (
         <button
           type="button"
           onClick={() => setShowGuestList(true)}
           className="absolute top-3 right-3 z-20 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-full font-bold text-sm shadow-lg flex items-center gap-2 animate-pulse"
         >
-          👤 {guestRequests.length} طلب ضيف
+          <LuUser className="inline-block align-middle" /> {guestRequests.length} طلب ضيف
         </button>
       )}
 
@@ -476,7 +477,7 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
             className="bg-white dark:bg-gray-900 text-slate-900 dark:text-white rounded-3xl p-6 max-w-md w-full space-y-4 border border-slate-200 dark:border-gray-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-xl font-bold text-center">🎥 دعوة ضيف</h3>
+            <h3 className="text-xl font-bold text-center"><LuVideo className="inline-block align-middle" /> دعوة ضيف</h3>
             <p className="text-sm text-slate-600 dark:text-gray-300 text-center leading-7">
               أعطِ هذا الرقم للضيف. سيُدخله في شاشة تسجيل الدخول عبر زر <b>«الدخول كضيف»</b>، ثم يكتب اسمه، وتوافق أنت على طلبه.
             </p>
@@ -487,7 +488,7 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
               {inviteNumber || '------'}
             </p>
             <div className="bg-amber-50 dark:bg-amber-500/10 p-2.5 rounded-lg text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
-              ⚠️ الضيف يدخل بصورة <b>Intruder</b> بدون كاميرا/مايك/دردشة. لأقصى حماية اضغط زر <b>«mute-everyone»</b> من شريط الأدوات بعد دخوله.
+              <LuTriangleAlert className="inline-block align-middle" /> الضيف يدخل بصورة <b>Intruder</b> بدون كاميرا/مايك/دردشة. لأقصى حماية اضغط زر <b>«mute-everyone»</b> من شريط الأدوات بعد دخوله.
             </div>
             <div className="flex gap-3">
               <button
@@ -509,7 +510,7 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
         </div>
       )}
 
-      {/* ✅ قائمة طلبات الضيوف */}
+      {/* قائمة طلبات الضيوف */}
       {showGuestList && (
         <div
           className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/70"
@@ -521,7 +522,7 @@ const JitsiRoom = ({ classId, displayName, onClose, onJoined }) => {
           >
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-bold">طلبات الضيوف ({guestRequests.length})</h3>
-              <button onClick={() => setShowGuestList(false)} className="text-2xl">✕</button>
+              <button onClick={() => setShowGuestList(false)} className="text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
             {guestRequests.length === 0 ? (
               <p className="text-center text-slate-500 dark:text-gray-400 py-6">لا توجد طلبات حالياً.</p>

@@ -57,6 +57,7 @@ import TeachersWithoutClassesModal from './TeachersWithoutClassesModal';
 import CountUp from '../common/CountUp';
 import { useConfirm, usePrompt } from '../common/ConfirmContext';
 import { sanitizeInput, arabicToEnglishNumber } from '../../utils/helpers';
+import { LuCircleCheck, LuCircleX, LuGlobe, LuGraduationCap, LuHourglass, LuInfo, LuMegaphone, LuPin, LuSchool, LuShield, LuTriangleAlert, LuUsers, LuX } from 'react-icons/lu';
 
 const computeNextGlobalLesson = (allTimes) => {
   const now = new Date();
@@ -424,7 +425,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
     }
   };
 
-  // ✅ الحصة القادمة: قراءة مستند واحد. إن كان قديماً/غير موجود → إعادة بناء مرة واحدة ثم حفظه
+  // الحصة القادمة: قراءة مستند واحد. إن كان قديماً/غير موجود → إعادة بناء مرة واحدة ثم حفظه
   const loadNextLesson = async () => {
     if (refetchingNextRef.current) return;
     refetchingNextRef.current = true;
@@ -537,29 +538,29 @@ const SystemManagerPanel = ({ user, onLogout }) => {
       case 'report':
         return `بلاغ ضد الطالب ${request.targetName}\nالسبب: ${request.payload?.reason}`;
       case 'freeze':
-        return `🧊 تجميد حساب — ${request.targetName}\nالسبب: ${request.payload?.reason || 'تجاوز القوانين'}\n\nالتاريخ: ${currentDate}`;
+        return `تجميد حساب — ${request.targetName}\nالسبب: ${request.payload?.reason || 'تجاوز القوانين'}\n\nالتاريخ: ${currentDate}`;
       case 'unfreeze':
-        return `🔓 فك تجميد الحساب — ${request.targetName}\n\nالتاريخ: ${currentDate}`;
+        return `فك تجميد الحساب — ${request.targetName}\n\nالتاريخ: ${currentDate}`;
       case 'delete':
         return `إشعار حذف الحساب — ${request.targetName}\nالرقم التسلسلي: ${request.payload?.serialNumber || 'غير مسجل'}`;
       case 'password_reset_approval':
-        return `✅ استعادة بيانات الدخول — ${request.targetName}\nاسم المستخدم: ${request.payload?.username}\nكلمة المرور: ${request.payload?.password}\nالرقم التسلسلي: ${request.payload?.serialNumber || '—'}`;
+        return `استعادة بيانات الدخول — ${request.targetName}\nاسم المستخدم: ${request.payload?.username}\nكلمة المرور: ${request.payload?.password}\nالرقم التسلسلي: ${request.payload?.serialNumber || '—'}`;
       case 'password_reset_rejection':
-        return `❌ رفض طلب استعادة بيانات الدخول — ${request.targetName}`;
+        return `رفض طلب استعادة بيانات الدخول — ${request.targetName}`;
       case 'absence_warning':
-        return `⚠️ إنذار غياب — ${request.targetName}\nعدد الحصص المتغيب عنها: ${request.payload?.absenceCount || 10}`;
+        return `إنذار غياب — ${request.targetName}\nعدد الحصص المتغيب عنها: ${request.payload?.absenceCount || 10}`;
       case 'auto_freeze':
-        return `🧊 تجميد تلقائي — ${request.targetName}\nعدد الحصص المتغيب عنها: ${request.payload?.absenceCount || 13}`;
+        return `تجميد تلقائي — ${request.targetName}\nعدد الحصص المتغيب عنها: ${request.payload?.absenceCount || 13}`;
       case 'auto_delete':
-        return `🚨 حذف تلقائي — ${request.targetName}`;
+        return `حذف تلقائي — ${request.targetName}`;
       case 'data_update_approval':
-        return `✅ موافقة على تعديل البيانات — ${request.targetName}`;
+        return `موافقة على تعديل البيانات — ${request.targetName}`;
       case 'data_update_rejection':
-        return `❌ رفض تعديل البيانات — ${request.targetName}\nالسبب: ${request.payload?.reason || ''}`;
+        return `رفض تعديل البيانات — ${request.targetName}\nالسبب: ${request.payload?.reason || ''}`;
       case 'unactivated_account_reminder':
-        return `⚠️ تنبيه عدم تفعيل الحساب — ${request.targetName}\nالرقم التسلسلي: ${request.payload?.serialNumber || '—'}\nاسم المستخدم: ${request.payload?.username || '—'}\nكلمة المرور: ${request.payload?.password || '—'}`;
+        return `تنبيه عدم تفعيل الحساب — ${request.targetName}\nالرقم التسلسلي: ${request.payload?.serialNumber || '—'}\nاسم المستخدم: ${request.payload?.username || '—'}\nكلمة المرور: ${request.payload?.password || '—'}`;
       case 'unactivated_account_deleted':
-        return `🚨 حذف حساب غير مفعّل — ${request.targetName}\nالرقم التسلسلي: ${request.payload?.serialNumber || '—'}`;
+        return `حذف حساب غير مفعّل — ${request.targetName}\nالرقم التسلسلي: ${request.payload?.serialNumber || '—'}`;
       default:
         return `رسالة إلى ${request.targetName}`;
     }
@@ -691,7 +692,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
     try {
       await executeRequestAction(request);
       await deleteMessageRequest(request.id);
-      toast.success('✅ تم تنفيذ الإجراء وحذف الطلب نهائياً');
+      toast.success('تم تنفيذ الإجراء وحذف الطلب نهائياً');
       setOpenRequestModal(null);
     } catch (e) {
       toast.error('فشل التنفيذ: ' + e.message);
@@ -713,7 +714,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
   const handleResendRejected = async (requestId) => {
     try {
       await resendRejectedRequest(requestId);
-      toast.success('✅ تم إرجاع الطلب لقائمة الانتظار');
+      toast.success('تم إرجاع الطلب لقائمة الانتظار');
     } catch (err) { toast.error('فشل: ' + err.message); }
   };
 
@@ -732,7 +733,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
     if (!ok) return;
     try {
       await approveAnnouncement(ann.id, user.id, user.name || 'مدير');
-      toast.success(`✅ تم نشر الإعلان إلى: ${audLabel}`);
+      toast.success(`تم نشر الإعلان إلى: ${audLabel}`);
     } catch (e) {
       toast.error('فشل: ' + e.message);
     }
@@ -788,9 +789,9 @@ const SystemManagerPanel = ({ user, onLogout }) => {
       });
 
       if (moderationResult.safe && !moderationResult.error) {
-        toast.success(scheduledFor ? '✅ المحتوى آمن — سيُنشر في الموعد' : '✅ المحتوى آمن — تم النشر');
+        toast.success(scheduledFor ? 'المحتوى آمن — سيُنشر في الموعد' : 'المحتوى آمن — تم النشر');
       } else {
-        toast.success('✅ تم حفظ الإعلان بانتظار مراجعة');
+        toast.success('تم حفظ الإعلان بانتظار مراجعة');
       }
 
       setManagerAnnTitle(''); setManagerAnnBody(''); setManagerAnnCharCount(0);
@@ -816,7 +817,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
   const getAudienceBadge = (ann) => {
     const aud = ann.audience || 'all_students';
     const label = ann.audienceLabel || ANNOUNCEMENT_AUDIENCE_LABELS[aud] || 'الجميع';
-    const icons = { all_system: '🌐', all_students: '👥', all_teachers: '🎓', all_supervisors: '🛡️', classes: '🏫' };
+    const AudIcon = ({ all_system: LuGlobe, all_students: LuUsers, all_teachers: LuGraduationCap, all_supervisors: LuShield, classes: LuSchool })[aud] || LuMegaphone;
     const colors = {
       all_system: 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40',
       all_students: 'text-cyan-700 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/40',
@@ -826,7 +827,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
     };
     return (
       <span className={`text-xs px-2 py-0.5 rounded-full ${colors[aud] || colors.all_students}`}>
-        {icons[aud] || '📢'} {label}
+        <AudIcon className="inline-block align-middle" /> {label}
         {aud === 'classes' && ann.targetClassIds?.length > 0 && ` (${ann.targetClassIds.length})`}
       </span>
     );
@@ -965,7 +966,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
                           <p className="text-sm text-slate-700 dark:text-gray-300 mt-2 whitespace-pre-wrap">{ann.body}</p>
                           {ann.moderation?.reason && (
                             <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-500/10 px-2 py-1 rounded mt-2 inline-block border border-amber-300 dark:border-amber-500/30">
-                              ⚠️ سبب الإيقاف: {ann.moderation.reason}
+                              <LuTriangleAlert className="inline-block align-middle" /> سبب الإيقاف: {ann.moderation.reason}
                             </p>
                           )}
                         </div>
@@ -1059,7 +1060,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
                 <FaPaperPlane /> طلبات الرسائل والإجراءات {requestsLoaded && `(${filteredRequests.length})`}
               </h3>
               <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                {pendingCount > 0 ? `⏳ ${pendingCount} طلب بانتظار المراجعة` : 'لا توجد طلبات معلقة حالياً'}
+                {pendingCount > 0 ? `${pendingCount} طلب بانتظار المراجعة` : 'لا توجد طلبات معلقة حالياً'}
               </p>
             </div>
             {requestsOpen ? <FaChevronUp className="text-amber-600 dark:text-amber-300" /> : <FaChevronDown className="text-amber-600 dark:text-amber-300" />}
@@ -1080,7 +1081,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
                     <button onClick={() => setRequestFilter('rejected')} className={`px-3 py-1 rounded-lg text-xs transition-colors ${requestFilter === 'rejected' ? 'bg-red-600 text-white' : 'bg-slate-200 dark:bg-gray-700 text-slate-700 dark:text-gray-300'}`}>مرفوضة</button>
                     <button onClick={() => setRequestFilter('all')} className={`px-3 py-1 rounded-lg text-xs transition-colors ${requestFilter === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-200 dark:bg-gray-700 text-slate-700 dark:text-gray-300'}`}>الكل</button>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-gray-500 mb-3">📌 اضغط "فتح" لمراجعة الطلب — إرسال (فاتح واتساب) / تم الإرسال (تنفيذ + مسح) / رفض</p>
+                  <p className="text-xs text-slate-500 dark:text-gray-500 mb-3"><LuPin className="inline-block align-middle" /> اضغط "فتح" لمراجعة الطلب — إرسال (فاتح واتساب) / تم الإرسال (تنفيذ + مسح) / رفض</p>
 
                   {filteredRequests.length === 0 ? (
                     <p className="text-slate-500 dark:text-gray-400 text-center py-6">لا توجد طلبات في هذا التصنيف.</p>
@@ -1092,11 +1093,11 @@ const SystemManagerPanel = ({ user, onLogout }) => {
                         const isRejected = request.status === 'rejected';
                         const isActionType = ACTION_TYPES.includes(request.type);
                         const statusBadge = isPending ? (
-                          <span className="text-xs bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full">⏳ قيد المراجعة</span>
+                          <span className="text-xs bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-full"><LuHourglass className="inline-block align-middle" /> قيد المراجعة</span>
                         ) : isApproved ? (
-                          <span className="text-xs bg-green-500/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full">✅ تم</span>
+                          <span className="text-xs bg-green-500/20 text-green-700 dark:text-green-300 px-2 py-0.5 rounded-full"><LuCircleCheck className="inline-block align-middle" /> تم</span>
                         ) : (
-                          <span className="text-xs bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full">❌ مرفوض</span>
+                          <span className="text-xs bg-red-500/20 text-red-700 dark:text-red-300 px-2 py-0.5 rounded-full"><LuCircleX className="inline-block align-middle" /> مرفوض</span>
                         );
 
                         return (
@@ -1127,11 +1128,11 @@ const SystemManagerPanel = ({ user, onLogout }) => {
                                         try {
                                           await executeRequestAction(request);
                                           await deleteMessageRequest(request.id);
-                                          toast.success('✅ تم التنفيذ');
+                                          toast.success('تم التنفيذ');
                                         } catch (e) { toast.error('فشل: ' + e.message); }
                                         finally { setProcessingAction(false); }
                                       }} disabled={processingAction} className="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg">
-                                        ✅ موافقة وتنفيذ
+                                        <LuCircleCheck className="inline-block align-middle" /> موافقة وتنفيذ
                                       </button>
                                     ) : (
                                       <button onClick={() => setOpenRequestModal(request)} className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg">
@@ -1178,7 +1179,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
             </div>
 
             <div className="bg-purple-500/10 border border-purple-300 dark:border-purple-500/20 rounded-lg p-2 text-xs text-purple-800 dark:text-purple-200 mb-3">
-              ℹ️ يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong> قبل الإرسال.
+              <LuInfo className="inline-block align-middle" /> يتم فحص المحتوى تلقائياً بواسطة <strong>سند</strong> قبل الإرسال.
             </div>
 
             <div className="space-y-4">
@@ -1281,7 +1282,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
               <h3 className="text-lg font-bold text-amber-600 dark:text-amber-300">
                 {MESSAGE_REQUEST_TYPE_LABELS[openRequestModal.type] || openRequestModal.type}
               </h3>
-              <button onClick={() => setOpenRequestModal(null)} className="text-slate-400 hover:text-slate-700 dark:text-gray-400 dark:hover:text-white text-xl">✕</button>
+              <button onClick={() => setOpenRequestModal(null)} className="text-slate-400 hover:text-slate-700 dark:text-gray-400 dark:hover:text-white text-xl"><LuX className="inline-block align-middle" /></button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -1313,7 +1314,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
               </div>
 
               <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-lg p-2 text-xs text-blue-700 dark:text-blue-200">
-                ℹ️ اضغط "إرسال" لفتح واتساب. بعد الإتمام، اضغط "تم الإرسال" لتنفيذ الإجراء وحذف الطلب.
+                <LuInfo className="inline-block align-middle" /> اضغط "إرسال" لفتح واتساب. بعد الإتمام، اضغط "تم الإرسال" لتنفيذ الإجراء وحذف الطلب.
               </div>
             </div>
 
@@ -1346,7 +1347,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-lg w-full max-h-[70vh] overflow-y-auto border border-gray-200 dark:border-gray-700 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-semibold text-amber-600 dark:text-amber-300"><FaBell className="inline-block me-2" /> الإشعارات</h3>
-              <button onClick={handleCloseNotifications} className="text-slate-400 hover:text-slate-700 dark:text-gray-400 dark:hover:text-white text-2xl">✕</button>
+              <button onClick={handleCloseNotifications} className="text-slate-400 hover:text-slate-700 dark:text-gray-400 dark:hover:text-white text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
             {notifications.length === 0 ? (
               <p className="text-slate-500 dark:text-gray-400 text-center py-4">لا توجد إشعارات</p>

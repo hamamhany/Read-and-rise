@@ -7,6 +7,7 @@ import {
   getDocs, doc, deleteDoc, getCountFromServer
 } from 'firebase/firestore';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuSmartphone } from 'react-icons/lu';
 
 const PAGE_SIZE = 20;
 
@@ -152,7 +153,7 @@ const BlacklistSection = () => {
           {list.map(item => (
             <div key={item.id} className="p-3 bg-black/30 rounded-xl border border-red-500/20 flex justify-between items-center gap-2 flex-wrap">
               <div className="flex-1 min-w-0">
-                <p className="text-white text-sm font-mono" dir="ltr">📱 {item.phone}</p>
+                <p className="text-white text-sm font-mono" dir="ltr"><LuSmartphone className="inline-block align-middle" /> {item.phone}</p>
                 <p className="text-xs text-red-200 mt-0.5"><strong>السبب:</strong> {item.reason}</p>
                 <p className="text-[10px] text-gray-500 mt-0.5">
                   بواسطة: {item.addedByName || 'مدير النظام'} •{' '}

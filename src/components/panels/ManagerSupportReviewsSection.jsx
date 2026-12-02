@@ -32,6 +32,7 @@ import { createMessageRequest } from '../../services/messageRequests';
 import SupportChat from '../common/SupportChat';
 import { RichText } from '../common/ChatParts';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuCircleCheck, LuFileText, LuLightbulb, LuScrollText, LuSend, LuShield, LuStar, LuTriangleAlert, LuUser, LuX } from 'react-icons/lu';
 
 const ManagerSupportReviewsSection = ({ user }) => {
   const confirm = useConfirm();
@@ -178,7 +179,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
         updatedBy: user.id,
         updatedByName: user.name || user.username || 'مدير النظام'
       }, { merge: true });
-      toast.success(`✅ تم ${action} ردود المساعد الذكي`);
+      toast.success(`تم ${action} ردود المساعد الذكي`);
     } catch (e) {
       toast.error(`فشل: ${e.message}`);
     } finally {
@@ -195,7 +196,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
       await deleteDoc(doc(db, 'aiUsage', today));
       await deleteDoc(doc(db, 'aiUsage', yesterday));
       setAiStats({ totalToday: 0, peakPerMinute: 0, totalLast24h: 0, quotaExceeded: 0 });
-      toast.success('✅ تم تصفير الإحصائيات بنجاح');
+      toast.success('تم تصفير الإحصائيات بنجاح');
     } catch (e) {
       toast.error('فشل التصفير: ' + e.message);
     }
@@ -247,12 +248,12 @@ const ManagerSupportReviewsSection = ({ user }) => {
   const handleClaimOpenTicket = async (ticketId) => {
     try {
       await claimTicket(ticketId, user.id, user.name || 'مدير النظام', true);
-      toast.success('✅ تم استلام التذكرة — يمكنك الرد عليها من هنا');
+      toast.success('تم استلام التذكرة — يمكنك الرد عليها من هنا');
       setOpenChatId(ticketId);
     } catch (e) { toast.error(e.message); }
   };
 
-  // ✅ اعتذار: مع مشرف حقيقي = تنبيه للمشرف + اعتذار للطالب. مع سند = اعتذار للطالب فقط.
+  // اعتذار: مع مشرف حقيقي = تنبيه للمشرف + اعتذار للطالب. مع سند = اعتذار للطالب فقط.
   const handleApologize = async () => {
     if (!reason.trim()) {
       toast.error(selected.ratedAgainstAi === true
@@ -270,8 +271,8 @@ const ManagerSupportReviewsSection = ({ user }) => {
       }
       await managerDecide(selected.id, 'apologize', reason.trim());
       toast.success(selected.ratedAgainstAi === true
-        ? '✅ تم الاعتذار للطالب وحذف التذكرة'
-        : '✅ تم الاعتذار وتنبيه المشرف وحذف التذكرة');
+        ? 'تم الاعتذار للطالب وحذف التذكرة'
+        : 'تم الاعتذار وتنبيه المشرف وحذف التذكرة');
       closeModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setProcessing(false); }
@@ -298,7 +299,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
         sendComplaintRejectedMessage(student, classNames);
       }
       await managerDecide(selected.id, 'reject', '');
-      toast.success('✅ تم رفض الشكوى وحذف التذكرة');
+      toast.success('تم رفض الشكوى وحذف التذكرة');
       closeModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setProcessing(false); }
@@ -311,7 +312,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
     setProcessing(true);
     try {
       await dismissReportAndContinue(selectedReport.id, user.id);
-      toast.success('✅ تمت متابعة الدردشة');
+      toast.success('تمت متابعة الدردشة');
       closeReportModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setProcessing(false); }
@@ -345,7 +346,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
         rep.reportedByName || 'مشرف'
       );
       await dismissReportAndContinue(selectedReport.id, user.id);
-      toast.success('✅ تم تحويل البلاغ للمشرفين');
+      toast.success('تم تحويل البلاغ للمشرفين');
       closeReportModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setProcessing(false); }
@@ -359,7 +360,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
     try {
       if (reportedSupervisor) sendReportRejectedMessage(reportedSupervisor);
       await cancelReportAndDelete(selectedReport.id);
-      toast.success('✅ تم الرفض والحذف');
+      toast.success('تم الرفض والحذف');
       closeReportModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setProcessing(false); }
@@ -373,7 +374,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
     try {
       if (reportedSupervisor) sendReportRejectedMessage(reportedSupervisor);
       await cancelReportAndReopen(selectedReport.id, user.id);
-      toast.success('✅ تم الرفض وإعادة الفتح');
+      toast.success('تم الرفض وإعادة الفتح');
       closeReportModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setProcessing(false); }
@@ -400,7 +401,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
         blacklistReason: 'مخالفة سلوك أثناء التواصل مع الدعم الفني'
       });
       await closeReportedTicketAfterAccountDeletion(selectedReport.id);
-      toast.success('✅ تم إغلاق الحساب والحذف');
+      toast.success('تم إغلاق الحساب والحذف');
       closeReportModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setProcessing(false); }
@@ -434,13 +435,13 @@ const ManagerSupportReviewsSection = ({ user }) => {
         throw warnErr;
       }
       await finalizeReportWithWarning(selectedReport.id, user.id);
-      toast.success('✅ تم إرسال التنبيه وإصدار إنذار');
+      toast.success('تم إرسال التنبيه وإصدار إنذار');
       closeReportModal();
     } catch (e) { toast.error('فشل: ' + e.message); }
     finally { setProcessing(false); }
   };
 
-  // ✅ تقييمات سلبية: من أي مشرف (غير المدير نفسه) أو ضد سند
+  // تقييمات سلبية: من أي مشرف (غير المدير نفسه) أو ضد سند
   const visibleReviews = reviews.filter(t =>
     t.studentId !== user.id &&
     t.assignedSupervisorId !== user.id
@@ -565,7 +566,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
                         <p className="text-slate-900 dark:text-white text-sm">
                           <strong>الطالب:</strong> {t.studentName}
                         </p>
-                        <p className="text-xs text-rose-800 dark:text-rose-200 mt-1">⭐ {t.rating}/5 — {catLabel}</p>
+                        <p className="text-xs text-rose-800 dark:text-rose-200 mt-1"><LuStar className="inline-block align-middle" /> {t.rating}/5 — {catLabel}</p>
                         <p className="text-xs text-slate-700 dark:text-gray-300 mt-1 line-clamp-2">"{t.ratingReason}"</p>
                         {isAi ? (
                           <p className="text-xs text-indigo-700 dark:text-indigo-300 mt-1 flex items-center gap-1">
@@ -614,7 +615,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
                 <FaHeadset /> تذاكر محوّلة إليك — بانتظار حلّها ({allSolveTickets.length})
               </p>
               <p className="text-[10px] text-slate-500 dark:text-gray-400 mb-2">
-                💡 هذي تذاكر حوّلها المشرفون إليك. اضغط "استلام" لتحلها كما يحل المشرف أي تذكرة.
+                <LuLightbulb className="inline-block align-middle" /> هذي تذاكر حوّلها المشرفون إليك. اضغط "استلام" لتحلها كما يحل المشرف أي تذكرة.
               </p>
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {allSolveTickets.map(t => (
@@ -623,7 +624,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
                       <p className="text-slate-900 dark:text-white text-xs truncate"><FaUser className="inline me-1" />{t.studentName}</p>
                       <p className="text-[10px] text-slate-500 dark:text-gray-400 truncate">{t.messages?.[0]?.text}</p>
                       {t.transferredBy && (
-                        <p className="text-[10px] text-amber-700 dark:text-amber-300 truncate">📤 محوّلة من: {t.transferredBy}</p>
+                        <p className="text-[10px] text-amber-700 dark:text-amber-300 truncate"><LuSend className="inline-block align-middle" /> محوّلة من: {t.transferredBy}</p>
                       )}
                     </div>
                     <button onClick={() => handleClaimOpenTicket(t.id)} className="text-xs bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1 rounded-lg">
@@ -657,19 +658,19 @@ const ManagerSupportReviewsSection = ({ user }) => {
             </div>
 
             <div className="bg-slate-50 dark:bg-gray-800/60 p-3 rounded-xl mb-3 text-sm">
-              <p className="text-cyan-800 dark:text-cyan-200 font-bold mb-1">👤 المُبلَّغ عنه:</p>
+              <p className="text-cyan-800 dark:text-cyan-200 font-bold mb-1"><LuUser className="inline-block align-middle" /> المُبلَّغ عنه:</p>
               <p className="text-slate-700 dark:text-gray-300">الاسم: {selectedReport.report?.reportedByRole === 'student' ? (selectedReport.assignedSupervisorName || 'المشرف') : selectedReport.studentName}</p>
               {reportedStudent?.serialNumber && <p className="text-slate-700 dark:text-gray-300">الرقم التسلسلي: {reportedStudent.serialNumber}</p>}
               {selectedReport.studentPhone && <p className="text-slate-700 dark:text-gray-300">الهاتف: <span dir="ltr">{selectedReport.studentPhone}</span></p>}
             </div>
 
             <div className="bg-slate-50 dark:bg-gray-800/60 p-3 rounded-xl mb-3 text-sm">
-              <p className="text-cyan-800 dark:text-cyan-200 font-bold mb-1">{selectedReport.report?.reportedByRole === 'student' ? '🎓 الطالب المُبلِّغ:' : '🛡️ المشرف المُبلِّغ:'}</p>
+              <p className="text-cyan-800 dark:text-cyan-200 font-bold mb-1">{selectedReport.report?.reportedByRole === 'student' ? 'الطالب المُبلِّغ:' : 'المشرف المُبلِّغ:'}</p>
               <p className="text-slate-700 dark:text-gray-300">الاسم: {selectedReport.report?.reportedByName}</p>
             </div>
 
             <div className="bg-rose-500/10 p-3 rounded-xl mb-3 text-sm border border-rose-300 dark:border-rose-500/30">
-              <p className="text-rose-800 dark:text-rose-200 font-bold mb-1">📝 تفاصيل البلاغ:</p>
+              <p className="text-rose-800 dark:text-rose-200 font-bold mb-1"><LuFileText className="inline-block align-middle" /> تفاصيل البلاغ:</p>
               <p className="text-slate-700 dark:text-gray-200">السبب: {selectedReport.report?.reasonLabel}</p>
               <p className="text-slate-700 dark:text-gray-200">التفاصيل: "{selectedReport.report?.details}"</p>
               <p className="text-slate-600 dark:text-gray-300 text-xs mt-1">المُبلِّغ: {selectedReport.report?.reportedByRole === 'student' ? 'الطالب' : 'المشرف'}</p>
@@ -679,7 +680,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
             </div>
 
             <div className="bg-slate-100 dark:bg-gray-800/40 p-3 rounded-xl mb-3 max-h-60 overflow-y-auto border border-slate-200 dark:border-gray-700">
-              <p className="text-xs text-slate-500 dark:text-gray-400 mb-2">📜 سجل المحادثة:</p>
+              <p className="text-xs text-slate-500 dark:text-gray-400 mb-2"><LuScrollText className="inline-block align-middle" /> سجل المحادثة:</p>
               {selectedReport.messages?.map(m => (
                 <div key={m.id} className="text-xs mb-1">
                   <strong className="text-blue-700 dark:text-blue-300">{m.senderName}:</strong>
@@ -689,13 +690,13 @@ const ManagerSupportReviewsSection = ({ user }) => {
             </div>
 
             <p className="text-[11px] text-amber-700 dark:text-amber-300 mb-2 text-center">
-              ⚠️ أي إجراء سيؤدي إلى حذف التذكرة نهائياً.
+              <LuTriangleAlert className="inline-block align-middle" /> أي إجراء سيؤدي إلى حذف التذكرة نهائياً.
             </p>
 
             <div className="space-y-2">
               <button onClick={handleContinueChat} disabled={processing}
                 className="w-full p-3 bg-green-100 dark:bg-green-600/20 hover:bg-green-200 dark:hover:bg-green-600/30 border border-green-300 dark:border-green-500/40 rounded-xl text-green-800 dark:text-green-200 text-sm flex items-center justify-center gap-2 disabled:opacity-50">
-                ✅ متابعة الدردشة — لا يوجد ما يستدعي الإيقاف
+                <LuCircleCheck className="inline-block align-middle" /> متابعة الدردشة — لا يوجد ما يستدعي الإيقاف
               </button>
               {selectedReport.report?.reportedByRole !== 'student' && (
                 <button onClick={handleTakeReportAction} disabled={processing}
@@ -736,11 +737,11 @@ const ManagerSupportReviewsSection = ({ user }) => {
               <h3 className="text-xl font-bold text-rose-700 dark:text-rose-300">
                 {selected.ratedAgainstAi === true ? 'شكوى ضد المساعد الذكي سند' : 'مراجعة تقييم سلبي'}
               </h3>
-              <button onClick={closeModal} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl">✕</button>
+              <button onClick={closeModal} className="text-slate-500 dark:text-gray-400 hover:text-slate-900 dark:hover:text-white text-2xl"><LuX className="inline-block align-middle" /></button>
             </div>
 
             <div className="bg-slate-50 dark:bg-gray-800/60 p-3 rounded-xl mb-3 text-sm">
-              <p className="text-cyan-800 dark:text-cyan-200 font-bold mb-1">👤 الطالب:</p>
+              <p className="text-cyan-800 dark:text-cyan-200 font-bold mb-1"><LuUser className="inline-block align-middle" /> الطالب:</p>
               <p className="text-slate-700 dark:text-gray-300">الاسم: {selected.studentName}</p>
               {selected.studentSerialNumber && <p className="text-slate-700 dark:text-gray-300">الرقم التسلسلي: {selected.studentSerialNumber}</p>}
               {selected.studentPhone && <p className="text-slate-700 dark:text-gray-300">الهاتف: <span dir="ltr">{selected.studentPhone}</span></p>}
@@ -757,13 +758,13 @@ const ManagerSupportReviewsSection = ({ user }) => {
               </div>
             ) : (
               <div className="bg-slate-50 dark:bg-gray-800/60 p-3 rounded-xl mb-3 text-sm">
-                <p className="text-cyan-800 dark:text-cyan-200 font-bold mb-1">🛡️ المشرف:</p>
+                <p className="text-cyan-800 dark:text-cyan-200 font-bold mb-1"><LuShield className="inline-block align-middle" /> المشرف:</p>
                 <p className="text-slate-700 dark:text-gray-300">الاسم: {selected.assignedSupervisorName}</p>
                 {supervisor && (
                   <>
                     <p className="text-slate-700 dark:text-gray-300">الهاتف: <span dir="ltr">{supervisor.phone}</span></p>
                     {supervisor.ratingCount > 0 && (
-                      <p className="text-slate-700 dark:text-gray-300">التقييم الحالي: ⭐ {supervisor.ratingAverage?.toFixed?.(1) || supervisor.ratingAverage} ({supervisor.ratingCount} تقييم)</p>
+                      <p className="text-slate-700 dark:text-gray-300">التقييم الحالي: <LuStar className="inline-block align-middle" /> {supervisor.ratingAverage?.toFixed?.(1) || supervisor.ratingAverage} ({supervisor.ratingCount} تقييم)</p>
                     )}
                   </>
                 )}
@@ -771,14 +772,14 @@ const ManagerSupportReviewsSection = ({ user }) => {
             )}
 
             <div className="bg-rose-500/10 p-3 rounded-xl mb-3 text-sm border border-rose-300 dark:border-rose-500/30">
-              <p className="text-rose-800 dark:text-rose-200 font-bold mb-1">⭐ التقييم:</p>
+              <p className="text-rose-800 dark:text-rose-200 font-bold mb-1"><LuStar className="inline-block align-middle" /> التقييم:</p>
               <p className="text-slate-700 dark:text-gray-200">النجوم: {selected.rating}/5</p>
               <p className="text-slate-700 dark:text-gray-200">السبب: {SUPPORT_RATING_CATEGORIES.find(c => c.value === selected.ratingCategory)?.label}</p>
               <p className="text-slate-700 dark:text-gray-200">التفاصيل: "{selected.ratingReason}"</p>
             </div>
 
             <div className="bg-slate-100 dark:bg-gray-800/40 p-3 rounded-xl mb-3 max-h-60 overflow-y-auto border border-slate-200 dark:border-gray-700">
-              <p className="text-xs text-slate-500 dark:text-gray-400 mb-2">📜 سجل المحادثة:</p>
+              <p className="text-xs text-slate-500 dark:text-gray-400 mb-2"><LuScrollText className="inline-block align-middle" /> سجل المحادثة:</p>
               {selected.messages?.map(m => (
                 <div key={m.id} className="text-xs mb-1">
                   <strong className="text-blue-700 dark:text-blue-300">{m.senderName}:</strong>
@@ -788,22 +789,22 @@ const ManagerSupportReviewsSection = ({ user }) => {
             </div>
 
             <p className="text-[11px] text-amber-700 dark:text-amber-300 mb-2 text-center">
-              ⚠️ أي قرار سيؤدي إلى حذف التذكرة نهائياً.
+              <LuTriangleAlert className="inline-block align-middle" /> أي قرار سيؤدي إلى حذف التذكرة نهائياً.
             </p>
 
             {!mode && (
               <div className="space-y-2">
                 <button onClick={() => setMode('apologize')} className="w-full p-3 bg-amber-100 dark:bg-amber-600/20 hover:bg-amber-200 dark:hover:bg-amber-600/30 border border-amber-300 dark:border-amber-500/40 rounded-xl text-amber-800 dark:text-amber-200 text-sm">
                   {selected.ratedAgainstAi === true
-                    ? '🌸 قبول الشكوى والاعتذار للطالب'
-                    : '🌸 قبول الشكوى والاعتذار (تنبيه للمشرف + اعتذار للطالب)'}
+                    ? 'قبول الشكوى والاعتذار للطالب'
+                    : 'قبول الشكوى والاعتذار (تنبيه للمشرف + اعتذار للطالب)'}
                 </button>
                 <button onClick={handleReject} disabled={processing} className="w-full p-3 bg-red-100 dark:bg-red-600/20 hover:bg-red-200 dark:hover:bg-red-600/30 border border-red-300 dark:border-red-500/40 rounded-xl text-red-800 dark:text-red-200 text-sm disabled:opacity-50">
                   {processing
                     ? 'جاري المعالجة...'
                     : selected.ratedAgainstAi === true
-                      ? '🛑 رفض الشكوى ضد سند'
-                      : '🛑 رفض الشكوى (5 نجوم للمشرف + تحذير للطالب)'}
+                      ? 'رفض الشكوى ضد سند'
+                      : 'رفض الشكوى (5 نجوم للمشرف + تحذير للطالب)'}
                 </button>
               </div>
             )}
@@ -825,11 +826,11 @@ const ManagerSupportReviewsSection = ({ user }) => {
                 />
                 <p className="text-[11px] text-slate-500 dark:text-gray-400">
                   {selected.ratedAgainstAi === true
-                    ? '📤 سيُفتح واتساب برسالة اعتذار للطالب فقط.'
-                    : '📤 سيُفتح واتساب مرتين: رسالة تنبيه للمشرف، ثم رسالة اعتذار للطالب. أرسل كل واحدة على حدة.'}
+                    ? 'سيُفتح واتساب برسالة اعتذار للطالب فقط.'
+                    : 'سيُفتح واتساب مرتين: رسالة تنبيه للمشرف، ثم رسالة اعتذار للطالب. أرسل كل واحدة على حدة.'}
                 </p>
                 <button onClick={handleApologize} disabled={processing || !reason.trim()} className="w-full bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-lg disabled:opacity-50">
-                  {processing ? 'جاري الإرسال والحذف...' : '📤 إرسال وتأكيد الحذف'}
+                  {processing ? 'جاري الإرسال والحذف...' : 'إرسال وتأكيد الحذف'}
                 </button>
               </div>
             )}

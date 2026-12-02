@@ -1,5 +1,5 @@
 // src/utils/confetti.js
-// 🎉 قصاصات ملونة (Confetti) بدون أي مكتبة خارجية
+// قصاصات ملونة (Confetti) بدون أي مكتبة خارجية
 let canvas = null;
 let ctx = null;
 let parts = [];
@@ -7,7 +7,7 @@ let raf = 0;
 let last = 0;
 let lastToastFire = 0;
 
-const COLORS = ['#8b5cf6', '#38bdf8', '#f472b6', '#facc15', '#34d399', '#fb923c', '#ffffff'];
+const COLORS = ['#e0b04a', '#5b84e0', '#f6d983', '#3f63b8', '#d09a22', '#93addf', '#ffffff'];
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&

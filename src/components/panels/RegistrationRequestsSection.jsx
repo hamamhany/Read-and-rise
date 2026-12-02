@@ -12,6 +12,7 @@ import {
   sendRegistrationVoiceVerifyMessage, sendRegistrationParentMessage
 } from '../../utils/whatsapp';
 import { useConfirm } from '../common/ConfirmContext';
+import { LuX } from 'react-icons/lu';
 
 const REJECT_REASONS = [
   'بيانات غير صحيحة أو غير مطابقة',
@@ -24,8 +25,8 @@ const REJECT_REASONS = [
 ];
 
 const KIND_LABEL = {
-  voice: '🎙️ تحقق صوتي (طالبة)',
-  parent: '👩‍👦 موافقة الوالدة (شعبة مختلطة)',
+  voice: 'تحقق صوتي (طالبة)',
+  parent: 'موافقة الوالدة (شعبة مختلطة)',
   none: 'بدون تحقق إضافي'
 };
 
@@ -113,7 +114,7 @@ const RegistrationRequestsSection = ({ gender = '' }) => {
     }
   };
 
-  const handleClaim = (r) => act(r.id, 'claim', {}, '✅ تم استلام الطلب — يظهر الآن في "طلباتي"');
+  const handleClaim = (r) => act(r.id, 'claim', {}, 'تم استلام الطلب — يظهر الآن في "طلباتي"');
 
   const handleContact = async (r) => {
     const sent = r.kind === 'parent'
@@ -128,7 +129,7 @@ const RegistrationRequestsSection = ({ gender = '' }) => {
     const ok = await confirm('الموافقة على الطلب', `سيتم إنشاء حساب للطالب "${r.name}" وإرسال الطلب للمدير لإبلاغه. متابعة؟`);
     if (!ok) return;
     const res = await act(r.id, 'decide', { decision: 'approve' });
-    if (res) { toast.success(`✅ تمت الموافقة — الرقم التسلسلي: ${res.serialNumber}`); setDetailId(null); }
+    if (res) { toast.success(`تمت الموافقة — الرقم التسلسلي: ${res.serialNumber}`); setDetailId(null); }
   };
 
   const submitReject = async () => {
@@ -311,7 +312,7 @@ const RegistrationRequestsSection = ({ gender = '' }) => {
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">{r.name}</h3>
                   <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">رقم الطلب: <span className="font-mono font-bold text-indigo-600 dark:text-indigo-300" dir="ltr">{r.requestNumber}</span></p>
                 </div>
-                <button onClick={() => setDetailId(null)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl">✕</button>
+                <button onClick={() => setDetailId(null)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl"><LuX className="inline-block align-middle" /></button>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-sm">

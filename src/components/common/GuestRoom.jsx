@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { JITSI_DOMAIN } from '../../constants';
 import { callGuestApi } from '../../services/liveSessions';
+import { LuInfo, LuUser } from 'react-icons/lu';
 
 const GUEST_STATUS_POLL_MS = 5000;
 
@@ -52,7 +53,7 @@ const GuestRoom = ({ data, onClose }) => {
       closingRef.current = true;
       if (statusTimer) clearInterval(statusTimer);
       shutdown();
-      if (msg) toast(msg, { icon: 'ℹ️', duration: 5000 });
+      if (msg) toast(msg, { icon: <LuInfo />, duration: 5000 });
       if (onCloseRef.current) onCloseRef.current();
     };
 
@@ -131,7 +132,7 @@ const GuestRoom = ({ data, onClose }) => {
 
         loadingTimer = setTimeout(() => setLoading(false), 8000);
 
-        // ✅ متابعة حالة الطلب كل 15 ثانية — لو الحصة انتهت يخرج تلقائياً
+        // متابعة حالة الطلب كل 15 ثانية — لو الحصة انتهت يخرج تلقائياً
         statusTimer = setInterval(async () => {
           try {
             const st = await callGuestApi('guest-status', {
@@ -188,7 +189,7 @@ const GuestRoom = ({ data, onClose }) => {
       <div ref={containerRef} className="absolute inset-0" />
       {!loading && !error && (
         <div className="absolute top-3 left-3 z-10 text-xs bg-black/60 text-white px-3 py-1.5 rounded-full border border-white/20">
-          👤 وضع الضيف — بدون مايك / كاميرا / دردشة
+          <LuUser className="inline-block align-middle" /> وضع الضيف — بدون مايك / كاميرا / دردشة
         </div>
       )}
     </div>,

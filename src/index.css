@@ -52,7 +52,7 @@ body {
 }
 
 /* =========================================================
-   ✅ زر الدعم الفني العائم + أنيميشن التموجات
+   زر الدعم الفني العائم + أنيميشن التموجات
    ========================================================= */
 .support-float-btn {
   position: fixed;
@@ -61,7 +61,7 @@ body {
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  background: linear-gradient(135deg, #2a4a96, #1f3a7a);
   color: #fff;
   display: flex;
   align-items: center;
@@ -69,7 +69,7 @@ body {
   cursor: pointer;
   z-index: 60;
   border: none;
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.5);
+  box-shadow: 0 4px 16px rgba(42, 74, 150, 0.5);
   transition: transform 0.2s ease;
 }
 .support-float-btn:hover {
@@ -81,7 +81,7 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: rgba(59, 130, 246, 0.45);
+  background: rgba(42, 74, 150, 0.45);
   z-index: -1;
   animation: supportPulse 2.2s infinite ease-out;
 }
@@ -100,7 +100,7 @@ body {
 }
 
 /* =========================================================
-   ✅ حركات فقاعة الإغلاق والنقطة الحمراء
+   حركات فقاعة الإغلاق والنقطة الحمراء
    ========================================================= */
 @keyframes slideUpFade {
   from {
@@ -143,7 +143,7 @@ body {
 }
 
 /* ============================================
-   ☀️  Light Theme (Sun) — الوضع الفاتح
+    Light Theme (Sun) — الوضع الفاتح
    ============================================ */
 
 html.theme-light {
@@ -152,8 +152,8 @@ html.theme-light {
 
 html.theme-light body,
 html.theme-light #root {
-  background-color: #f4f9fd !important;
-  color: #0f172a !important;
+  background-color: #f5f3ec !important;
+  color: #14213d !important;
 }
 
 /* --- الخلفيات الداكنة تصبح بيضاء --- */
@@ -173,14 +173,14 @@ html.theme-light .bg-gray-800,
 html.theme-light .bg-neutral-800,
 html.theme-light .bg-slate-800,
 html.theme-light .bg-zinc-800 {
-  background-color: #f1f6fb !important;
+  background-color: #f1eee4 !important;
 }
 
 html.theme-light .bg-gray-700,
 html.theme-light .bg-neutral-700,
 html.theme-light .bg-slate-700,
 html.theme-light .bg-zinc-700 {
-  background-color: #e2edf7 !important;
+  background-color: #e6e2d4 !important;
 }
 
 /* --- النصوص الفاتحة تصبح داكنة --- */
@@ -189,19 +189,19 @@ html.theme-light .text-gray-50,
 html.theme-light .text-gray-100,
 html.theme-light .text-neutral-100,
 html.theme-light .text-slate-100 {
-  color: #0f172a !important;
+  color: #14213d !important;
 }
 
 html.theme-light .text-gray-200,
 html.theme-light .text-gray-300,
 html.theme-light .text-slate-200,
 html.theme-light .text-slate-300 {
-  color: #1e293b !important;
+  color: #24314f !important;
 }
 
 html.theme-light .text-gray-400,
 html.theme-light .text-gray-500 {
-  color: #475569 !important;
+  color: #566180 !important;
 }
 
 /* --- الحدود --- */
@@ -211,16 +211,16 @@ html.theme-light .border-slate-800,
 html.theme-light .border-slate-700,
 html.theme-light .border-neutral-800,
 html.theme-light .border-neutral-700 {
-  border-color: #cbdff1 !important;
+  border-color: #dcd9cd !important;
 }
 
 /* --- الحقول --- */
 html.theme-light input,
 html.theme-light textarea,
 html.theme-light select {
-  background-color: #f8fbfe !important;
-  color: #0f172a !important;
-  border-color: #cbdff1 !important;
+  background-color: #fbfaf6 !important;
+  color: #14213d !important;
+  border-color: #dcd9cd !important;
 }
 
 html.theme-light input::placeholder,
@@ -398,7 +398,7 @@ html.theme-light :is(
 
 
 /* =========================================================
-   ☀️ تحسينات الوضع الفاتح العامة (تغطي كل الملفات تلقائياً)
+   تحسينات الوضع الفاتح العامة (تغطي كل الملفات تلقائياً)
    ========================================================= */
 
 /* --- الطبقة خلف النوافذ المنبثقة: سوداء خفيفة جداً تُظهر اللوحات خلفها --- */
@@ -436,7 +436,7 @@ html.theme-light [class*=" bg-zinc-700/"],
 html.theme-light [class^="bg-neutral-600/"],
 html.theme-light [class*=" bg-neutral-600/"],
 html.theme-light [class^="bg-neutral-700/"],
-html.theme-light [class*=" bg-neutral-700/"] { background-color: #e8f0f8 !important; }
+html.theme-light [class*=" bg-neutral-700/"] { background-color: #ece9dd !important; }
 html.theme-light [class^="bg-gray-800/"],
 html.theme-light [class*=" bg-gray-800/"],
 html.theme-light [class^="bg-slate-800/"],
@@ -444,7 +444,7 @@ html.theme-light [class*=" bg-slate-800/"],
 html.theme-light [class^="bg-zinc-800/"],
 html.theme-light [class*=" bg-zinc-800/"],
 html.theme-light [class^="bg-neutral-800/"],
-html.theme-light [class*=" bg-neutral-800/"] { background-color: #f1f6fb !important; }
+html.theme-light [class*=" bg-neutral-800/"] { background-color: #f1eee4 !important; }
 html.theme-light [class^="bg-gray-900/"],
 html.theme-light [class*=" bg-gray-900/"],
 html.theme-light [class^="bg-gray-950/"],
@@ -460,12 +460,12 @@ html.theme-light [class*=" bg-zinc-950/"],
 html.theme-light [class^="bg-neutral-900/"],
 html.theme-light [class*=" bg-neutral-900/"],
 html.theme-light [class^="bg-neutral-950/"],
-html.theme-light [class*=" bg-neutral-950/"] { background-color: #f8fbfe !important; }
+html.theme-light [class*=" bg-neutral-950/"] { background-color: #fbfaf6 !important; }
 html.theme-light [class^="bg-black/"],
-html.theme-light [class*=" bg-black/"] { background-color: #f8fbfe !important; }
+html.theme-light [class*=" bg-black/"] { background-color: #fbfaf6 !important; }
 html.theme-light .hover\:bg-gray-600:hover,
 html.theme-light .hover\:bg-gray-700:hover,
-html.theme-light .hover\:bg-gray-800:hover { background-color: #e2edf7 !important; }
+html.theme-light .hover\:bg-gray-800:hover { background-color: #e6e2d4 !important; }
 
 /* --- خلفيات ملوّنة داكنة شبه شفافة تصبح درجة فاتحة من نفس اللون --- */
 html.theme-light [class^="bg-red-800/"],
@@ -553,41 +553,41 @@ html.theme-light [class*=" bg-indigo-800/"],
 html.theme-light [class^="bg-indigo-900/"],
 html.theme-light [class*=" bg-indigo-900/"],
 html.theme-light [class^="bg-indigo-950/"],
-html.theme-light [class*=" bg-indigo-950/"] { background-color: #eef2ff !important; }
+html.theme-light [class*=" bg-indigo-950/"] { background-color: #eef3fc !important; }
 html.theme-light .bg-indigo-900,
-html.theme-light .bg-indigo-950 { background-color: #e0e7ff !important; }
+html.theme-light .bg-indigo-950 { background-color: #dbe5f8 !important; }
 html.theme-light [class^="bg-violet-800/"],
 html.theme-light [class*=" bg-violet-800/"],
 html.theme-light [class^="bg-violet-900/"],
 html.theme-light [class*=" bg-violet-900/"],
 html.theme-light [class^="bg-violet-950/"],
-html.theme-light [class*=" bg-violet-950/"] { background-color: #f5f3ff !important; }
+html.theme-light [class*=" bg-violet-950/"] { background-color: #eef3fc !important; }
 html.theme-light .bg-violet-900,
-html.theme-light .bg-violet-950 { background-color: #ede9fe !important; }
+html.theme-light .bg-violet-950 { background-color: #dbe5f8 !important; }
 html.theme-light [class^="bg-purple-800/"],
 html.theme-light [class*=" bg-purple-800/"],
 html.theme-light [class^="bg-purple-900/"],
 html.theme-light [class*=" bg-purple-900/"],
 html.theme-light [class^="bg-purple-950/"],
-html.theme-light [class*=" bg-purple-950/"] { background-color: #faf5ff !important; }
+html.theme-light [class*=" bg-purple-950/"] { background-color: #eef3fc !important; }
 html.theme-light .bg-purple-900,
-html.theme-light .bg-purple-950 { background-color: #f3e8ff !important; }
+html.theme-light .bg-purple-950 { background-color: #dbe5f8 !important; }
 html.theme-light [class^="bg-fuchsia-800/"],
 html.theme-light [class*=" bg-fuchsia-800/"],
 html.theme-light [class^="bg-fuchsia-900/"],
 html.theme-light [class*=" bg-fuchsia-900/"],
 html.theme-light [class^="bg-fuchsia-950/"],
-html.theme-light [class*=" bg-fuchsia-950/"] { background-color: #fdf4ff !important; }
+html.theme-light [class*=" bg-fuchsia-950/"] { background-color: #fdf8e8 !important; }
 html.theme-light .bg-fuchsia-900,
-html.theme-light .bg-fuchsia-950 { background-color: #fae8ff !important; }
+html.theme-light .bg-fuchsia-950 { background-color: #faefc6 !important; }
 html.theme-light [class^="bg-pink-800/"],
 html.theme-light [class*=" bg-pink-800/"],
 html.theme-light [class^="bg-pink-900/"],
 html.theme-light [class*=" bg-pink-900/"],
 html.theme-light [class^="bg-pink-950/"],
-html.theme-light [class*=" bg-pink-950/"] { background-color: #fdf2f8 !important; }
+html.theme-light [class*=" bg-pink-950/"] { background-color: #fdf8e8 !important; }
 html.theme-light .bg-pink-900,
-html.theme-light .bg-pink-950 { background-color: #fce7f3 !important; }
+html.theme-light .bg-pink-950 { background-color: #faefc6 !important; }
 html.theme-light [class^="bg-rose-800/"],
 html.theme-light [class*=" bg-rose-800/"],
 html.theme-light [class^="bg-rose-900/"],
@@ -723,61 +723,61 @@ html.theme-light [class*=" from-indigo-800"],
 html.theme-light [class^="from-indigo-900"],
 html.theme-light [class*=" from-indigo-900"],
 html.theme-light [class^="from-indigo-950"],
-html.theme-light [class*=" from-indigo-950"] { --tw-gradient-from: #e0e7ff !important; }
+html.theme-light [class*=" from-indigo-950"] { --tw-gradient-from: #dbe5f8 !important; }
 html.theme-light [class^="to-indigo-800"],
 html.theme-light [class*=" to-indigo-800"],
 html.theme-light [class^="to-indigo-900"],
 html.theme-light [class*=" to-indigo-900"],
 html.theme-light [class^="to-indigo-950"],
-html.theme-light [class*=" to-indigo-950"] { --tw-gradient-to: #eef2ff !important; }
+html.theme-light [class*=" to-indigo-950"] { --tw-gradient-to: #eef3fc !important; }
 html.theme-light [class^="from-violet-800"],
 html.theme-light [class*=" from-violet-800"],
 html.theme-light [class^="from-violet-900"],
 html.theme-light [class*=" from-violet-900"],
 html.theme-light [class^="from-violet-950"],
-html.theme-light [class*=" from-violet-950"] { --tw-gradient-from: #ede9fe !important; }
+html.theme-light [class*=" from-violet-950"] { --tw-gradient-from: #dbe5f8 !important; }
 html.theme-light [class^="to-violet-800"],
 html.theme-light [class*=" to-violet-800"],
 html.theme-light [class^="to-violet-900"],
 html.theme-light [class*=" to-violet-900"],
 html.theme-light [class^="to-violet-950"],
-html.theme-light [class*=" to-violet-950"] { --tw-gradient-to: #f5f3ff !important; }
+html.theme-light [class*=" to-violet-950"] { --tw-gradient-to: #eef3fc !important; }
 html.theme-light [class^="from-purple-800"],
 html.theme-light [class*=" from-purple-800"],
 html.theme-light [class^="from-purple-900"],
 html.theme-light [class*=" from-purple-900"],
 html.theme-light [class^="from-purple-950"],
-html.theme-light [class*=" from-purple-950"] { --tw-gradient-from: #f3e8ff !important; }
+html.theme-light [class*=" from-purple-950"] { --tw-gradient-from: #dbe5f8 !important; }
 html.theme-light [class^="to-purple-800"],
 html.theme-light [class*=" to-purple-800"],
 html.theme-light [class^="to-purple-900"],
 html.theme-light [class*=" to-purple-900"],
 html.theme-light [class^="to-purple-950"],
-html.theme-light [class*=" to-purple-950"] { --tw-gradient-to: #faf5ff !important; }
+html.theme-light [class*=" to-purple-950"] { --tw-gradient-to: #eef3fc !important; }
 html.theme-light [class^="from-fuchsia-800"],
 html.theme-light [class*=" from-fuchsia-800"],
 html.theme-light [class^="from-fuchsia-900"],
 html.theme-light [class*=" from-fuchsia-900"],
 html.theme-light [class^="from-fuchsia-950"],
-html.theme-light [class*=" from-fuchsia-950"] { --tw-gradient-from: #fae8ff !important; }
+html.theme-light [class*=" from-fuchsia-950"] { --tw-gradient-from: #faefc6 !important; }
 html.theme-light [class^="to-fuchsia-800"],
 html.theme-light [class*=" to-fuchsia-800"],
 html.theme-light [class^="to-fuchsia-900"],
 html.theme-light [class*=" to-fuchsia-900"],
 html.theme-light [class^="to-fuchsia-950"],
-html.theme-light [class*=" to-fuchsia-950"] { --tw-gradient-to: #fdf4ff !important; }
+html.theme-light [class*=" to-fuchsia-950"] { --tw-gradient-to: #fdf8e8 !important; }
 html.theme-light [class^="from-pink-800"],
 html.theme-light [class*=" from-pink-800"],
 html.theme-light [class^="from-pink-900"],
 html.theme-light [class*=" from-pink-900"],
 html.theme-light [class^="from-pink-950"],
-html.theme-light [class*=" from-pink-950"] { --tw-gradient-from: #fce7f3 !important; }
+html.theme-light [class*=" from-pink-950"] { --tw-gradient-from: #faefc6 !important; }
 html.theme-light [class^="to-pink-800"],
 html.theme-light [class*=" to-pink-800"],
 html.theme-light [class^="to-pink-900"],
 html.theme-light [class*=" to-pink-900"],
 html.theme-light [class^="to-pink-950"],
-html.theme-light [class*=" to-pink-950"] { --tw-gradient-to: #fdf2f8 !important; }
+html.theme-light [class*=" to-pink-950"] { --tw-gradient-to: #fdf8e8 !important; }
 html.theme-light [class^="from-rose-800"],
 html.theme-light [class*=" from-rose-800"],
 html.theme-light [class^="from-rose-900"],
@@ -813,7 +813,7 @@ html.theme-light [class*=" from-neutral-800"],
 html.theme-light [class^="from-neutral-900"],
 html.theme-light [class*=" from-neutral-900"],
 html.theme-light [class^="from-neutral-950"],
-html.theme-light [class*=" from-neutral-950"] { --tw-gradient-from: #f1f6fb !important; }
+html.theme-light [class*=" from-neutral-950"] { --tw-gradient-from: #f1eee4 !important; }
 html.theme-light [class^="to-gray-800"],
 html.theme-light [class*=" to-gray-800"],
 html.theme-light [class^="to-gray-900"],
@@ -837,7 +837,7 @@ html.theme-light [class*=" to-neutral-800"],
 html.theme-light [class^="to-neutral-900"],
 html.theme-light [class*=" to-neutral-900"],
 html.theme-light [class^="to-neutral-950"],
-html.theme-light [class*=" to-neutral-950"] { --tw-gradient-to: #f8fbfe !important; }
+html.theme-light [class*=" to-neutral-950"] { --tw-gradient-to: #fbfaf6 !important; }
 
 /* --- النصوص الملوّنة الفاتحة (أصفر، سماوي، وردي...) تصبح غامقة وواضحة على الخلفية البيضاء --- */
 html.theme-light .text-red-100,
@@ -901,35 +901,35 @@ html.theme-light .text-blue-400 { color: #1d4ed8 !important; }
 html.theme-light .hover\:text-blue-300:hover,
 html.theme-light .hover\:text-blue-200:hover { color: #1e40af !important; }
 html.theme-light .text-indigo-100,
-html.theme-light .text-indigo-200 { color: #3730a3 !important; }
+html.theme-light .text-indigo-200 { color: #172d60 !important; }
 html.theme-light .text-indigo-300,
-html.theme-light .text-indigo-400 { color: #4338ca !important; }
+html.theme-light .text-indigo-400 { color: #1f3a7a !important; }
 html.theme-light .hover\:text-indigo-300:hover,
-html.theme-light .hover\:text-indigo-200:hover { color: #3730a3 !important; }
+html.theme-light .hover\:text-indigo-200:hover { color: #172d60 !important; }
 html.theme-light .text-violet-100,
-html.theme-light .text-violet-200 { color: #5b21b6 !important; }
+html.theme-light .text-violet-200 { color: #172d60 !important; }
 html.theme-light .text-violet-300,
-html.theme-light .text-violet-400 { color: #6d28d9 !important; }
+html.theme-light .text-violet-400 { color: #1f3a7a !important; }
 html.theme-light .hover\:text-violet-300:hover,
-html.theme-light .hover\:text-violet-200:hover { color: #5b21b6 !important; }
+html.theme-light .hover\:text-violet-200:hover { color: #172d60 !important; }
 html.theme-light .text-purple-100,
-html.theme-light .text-purple-200 { color: #6b21a8 !important; }
+html.theme-light .text-purple-200 { color: #172d60 !important; }
 html.theme-light .text-purple-300,
-html.theme-light .text-purple-400 { color: #7e22ce !important; }
+html.theme-light .text-purple-400 { color: #1f3a7a !important; }
 html.theme-light .hover\:text-purple-300:hover,
-html.theme-light .hover\:text-purple-200:hover { color: #6b21a8 !important; }
+html.theme-light .hover\:text-purple-200:hover { color: #172d60 !important; }
 html.theme-light .text-fuchsia-100,
-html.theme-light .text-fuchsia-200 { color: #86198f !important; }
+html.theme-light .text-fuchsia-200 { color: #66470f !important; }
 html.theme-light .text-fuchsia-300,
-html.theme-light .text-fuchsia-400 { color: #a21caf !important; }
+html.theme-light .text-fuchsia-400 { color: #835c0e !important; }
 html.theme-light .hover\:text-fuchsia-300:hover,
-html.theme-light .hover\:text-fuchsia-200:hover { color: #86198f !important; }
+html.theme-light .hover\:text-fuchsia-200:hover { color: #66470f !important; }
 html.theme-light .text-pink-100,
-html.theme-light .text-pink-200 { color: #9d174d !important; }
+html.theme-light .text-pink-200 { color: #66470f !important; }
 html.theme-light .text-pink-300,
-html.theme-light .text-pink-400 { color: #be185d !important; }
+html.theme-light .text-pink-400 { color: #835c0e !important; }
 html.theme-light .hover\:text-pink-300:hover,
-html.theme-light .hover\:text-pink-200:hover { color: #9d174d !important; }
+html.theme-light .hover\:text-pink-200:hover { color: #66470f !important; }
 html.theme-light .text-rose-100,
 html.theme-light .text-rose-200 { color: #9f1239 !important; }
 html.theme-light .text-rose-300,
@@ -941,7 +941,7 @@ html.theme-light .hover\:text-rose-200:hover { color: #9f1239 !important; }
 html.theme-light .shadow-lg,
 html.theme-light .shadow-xl,
 html.theme-light .shadow-2xl {
-  box-shadow: 0 10px 30px rgba(56, 189, 248, 0.10) !important;
+  box-shadow: 0 10px 30px rgba(20, 33, 61, 0.10) !important;
 }
 
 /* ============================================
@@ -954,16 +954,8 @@ html.theme-light body::before {
   left: 0;
   right: 0;
   height: 150px;
-  background: linear-gradient(
-    135deg,
-    rgba(56, 189, 248, 0.20),
-    rgba(59, 130, 246, 0.10),
-    rgba(14, 165, 233, 0.18),
-    rgba(125, 211, 252, 0.14),
-    rgba(56, 189, 248, 0.20)
-  );
-  background-size: 300% 300%;
-  animation: skyDrift 14s ease-in-out infinite;
+  background: linear-gradient(180deg, rgba(232, 181, 67, 0.10), rgba(232, 181, 67, 0));
+  animation: none;
   pointer-events: none;
   z-index: 0;
   -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
@@ -982,7 +974,7 @@ html.theme-light #root {
 }
 
 /* ============================================
-   ☀️/🌙 زر تبديل الثيم — موضع ثابت (أسفل يمين)
+   زر تبديل الثيم — موضع ثابت (أسفل يمين)
    يتجاوز أي كلاسات قديمة داخل ThemeToggle.jsx
    ============================================ */
 .theme-toggle-btn {
@@ -1003,7 +995,7 @@ html.theme-light #root {
 }
 
 /* =========================================================
-   📱 التجاوب مع كل الأجهزة + النوافذ المنبثقة
+   التجاوب مع كل الأجهزة + النوافذ المنبثقة
    (جوال / أيباد / لابتوب — عمودي وأفقي)
    ========================================================= */
 
@@ -1086,7 +1078,7 @@ table { max-width: 100%; }
 }
 
 /* ---------------------------------------------------------
-   📱 الجوال (حتى 640px)
+   الجوال (حتى 640px)
    --------------------------------------------------------- */
 @media (max-width: 640px) {
   .p-8 { padding: 1.25rem; }
@@ -1101,7 +1093,7 @@ table { max-width: 100%; }
 }
 
 /* ---------------------------------------------------------
-   📱 الجوال الصغير جداً (حتى 380px)
+   الجوال الصغير جداً (حتى 380px)
    --------------------------------------------------------- */
 @media (max-width: 380px) {
   .fixed.inset-0.flex.items-center.justify-center {
@@ -1112,7 +1104,7 @@ table { max-width: 100%; }
 }
 
 /* ---------------------------------------------------------
-   📱 الشاشات القصيرة (جوال أفقي / أيباد أفقي)
+   الشاشات القصيرة (جوال أفقي / أيباد أفقي)
    --------------------------------------------------------- */
 @media (max-height: 520px) {
   .fixed.inset-0.flex.items-center.justify-center {
@@ -1123,7 +1115,7 @@ table { max-width: 100%; }
 }
 
 /* ---------------------------------------------------------
-   🖥️ الشاشات الكبيرة: لا تتمدد النوافذ بلا حدود
+   الشاشات الكبيرة: لا تتمدد النوافذ بلا حدود
    --------------------------------------------------------- */
 @media (min-width: 1536px) {
   .max-w-5xl { max-width: 64rem; }
@@ -1139,7 +1131,7 @@ table { max-width: 100%; }
 }
 
 /* ---------------------------------------------------------
-   ✅ إصلاح: خلفية الصندوق أقصر من المحتوى في الشاشات القصيرة
+   إصلاح: خلفية الصندوق أقصر من المحتوى في الشاشات القصيرة
    الكتل العلوية (بحث/أزرار) داخل النوافذ لا تتجاوز نصف الشاشة
    وتتمرر داخلياً بدل أن تخرج من الصندوق
    --------------------------------------------------------- */
