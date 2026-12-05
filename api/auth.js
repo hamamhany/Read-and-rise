@@ -12,7 +12,7 @@
 // ============================================================
 import admin from 'firebase-admin';
 import {
-  applyCors, clientIp, hashKey, httpError, sendError, toLatinDigits
+  applyCors, bearerToken, clientIp, hashKey, httpError, isCronAuthorized, rateLimit, sendError, toLatinDigits
 } from '../lib/security.js';
 
 if (!admin.apps.length) {
@@ -197,8 +197,65 @@ async function actionLogin(db, req, body) {
   return { ok: true, token, email };
 }
 
+// يسجّل دور المستخدم الحالي في userRoles (للجلسات التي سبقت التحديث)
+async function actionSync(db, req) {
+  const token = bearerToken(req);
+  if (!token) throw httpError(401, 'unauthorized', 'غير مصرح');
+  let decoded;
+  try {
+    decoded = await admin.auth().verifyIdToken(token);
+  } catch {
+    throw httpError(401, 'unauthorized', 'انتهت صلاحية الجلسة، أعد تسجيل الدخول.');
+  }
+  if (await rateLimit(db, `sync_${decoded.uid}`, 40, 3600)) {
+    throw httpError(429, 'rate-limited', 'محاولات كثيرة. حاول لاحقاً.');
+  }
+
+  let q = await db.collection('profiles').where('uid', '==', decoded.uid).limit(1).get();
+  if (q.empty && decoded.email) {
+    // حسابات قديمة بلا uid: نربطها بالبريد الموثّق
+    const byEmail = await db.collection('profiles').where('email', '==', decoded.email).limit(1).get();
+    if (!byEmail.empty && !byEmail.docs[0].data().uid) {
+      await byEmail.docs[0].ref.update({ uid: decoded.uid });
+      q = byEmail;
+    }
+  }
+  if (q.empty) throw httpError(403, 'no-profile', 'بيانات الحساب غير موجودة في قاعدة البيانات.');
+
+  const profileDoc = q.docs[0];
+  const role = profileDoc.data().role || 'student';
+  await db.collection('userRoles').doc(decoded.uid).set(
+    { role, pid: profileDoc.id, updatedAt: admin.firestore.FieldValue.serverTimestamp() },
+    { merge: true }
+  );
+  return { ok: true, role };
+}
+
+// مرة واحدة قبل نشر قواعد Firestore الجديدة: يسجّل دور كل مستخدم موجود حتى لا يُقفل أحد خارج النظام.
+// محمي بكلمة CRON_SECRET (نفس مفتاح مهام cron).
+async function actionBackfillRoles(db, req) {
+  if (!isCronAuthorized(req)) throw httpError(401, 'unauthorized', 'غير مصرح');
+  const snap = await db.collection('profiles').get();
+  let written = 0;
+  let batch = db.batch();
+  let inBatch = 0;
+  for (const d of snap.docs) {
+    const p = d.data();
+    if (!p.uid) continue; // لم يسجّل دخوله بعد: يُسجَّل دوره عند أول دخول
+    batch.set(db.collection('userRoles').doc(p.uid), {
+      role: p.role || 'student',
+      pid: d.id,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    inBatch += 1; written += 1;
+    if (inBatch >= 400) { await batch.commit(); batch = db.batch(); inBatch = 0; }
+  }
+  if (inBatch > 0) await batch.commit();
+  return { ok: true, written, profiles: snap.size };
+}
+
 export default async function handler(req, res) {
-  if (applyCors(req, res)) return;
+  if (applyCors(req, res, { headers: 'Content-Type, Authorization, x-cron-secret' })) return;
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -210,6 +267,12 @@ export default async function handler(req, res) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const action = String(body.action || 'login');
 
+    if (action === 'backfill-roles') {
+      return res.status(200).json(await actionBackfillRoles(db, req));
+    }
+    if (action === 'sync') {
+      return res.status(200).json(await actionSync(db, req));
+    }
     if (action !== 'login') throw httpError(400, 'bad-action', 'إجراء غير معروف');
     const result = await actionLogin(db, req, body);
     return res.status(200).json(result);

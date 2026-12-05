@@ -29,6 +29,24 @@ import PerfModeSwitch from './components/common/PerfModeSwitch';
 import EffectsLayer from './components/common/EffectsLayer';
 import { installToastConfetti } from './utils/confetti';
 
+// ---------- مزامنة سجل الدور مع السيرفر (جلسات الدخول القديمة) ----------
+const ensureRoleSync = async (firebaseUser) => {
+  try {
+    const key = `rr_role_sync_${firebaseUser.uid}`;
+    if (sessionStorage.getItem(key)) return;
+    const token = await firebaseUser.getIdToken();
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action: 'sync' })
+    });
+    if (res.ok) sessionStorage.setItem(key, '1');
+  } catch {
+    /* السيرفر غير متاح: نتابع (الدخول الجديد يسجّل الدور أيضاً) */
+  }
+};
+
+
 // كل رسالة نجاح تُطلق قصاصات ملونة خفيفة
 installToastConfetti(toast);
 
@@ -93,6 +111,9 @@ const App = () => {
       setLoading(false);
       return;
     }
+
+    // يسجّل السيرفر دور المستخدم (مرة واحدة لكل جلسة) لتعمل قواعد قاعدة البيانات الجديدة
+    await ensureRoleSync(firebaseUser);
 
     try {
       let q = query(collection(db, 'profiles'), where('uid', '==', firebaseUser.uid));
