@@ -4,6 +4,7 @@
 // - بعد 7 أيام من إنشاء التنبيه → يحذف الحساب + بلاك ليست + ينشئ طلب إشعار حذف
 
 import admin from 'firebase-admin';
+import { isCronAuthorized } from '../lib/security.js';
 
 if (!admin.apps.length) {
   try {
@@ -19,9 +20,8 @@ const REMINDER_DAYS = 21;
 const DELETE_AFTER_REMINDER_DAYS = 7;
 
 export default async function handler(req, res) {
-  // ✅ التعديل هنا: قراءة كلمة السر من الترويسة x-cron-secret
-  const secret = req.headers['x-cron-secret'];
-  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+  // يقبل x-cron-secret أو Authorization: Bearer (الذي ترسله Vercel Cron)
+  if (!isCronAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -150,6 +150,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true, ...results });
   } catch (err) {
     console.error('Cron error:', err);
-    return res.status(500).json({ error: err.message, results });
+    return res.status(500).json({ error: 'Internal error', results });
   }
 }

@@ -14,6 +14,7 @@
 //   action = "guest-respond"   → المعلم يوافق أو يرفض طلب ضيف
 import admin from 'firebase-admin';
 import crypto from 'crypto';
+import { applyCors, clientIp, rateLimit, sendError, cleanDisplayText, safeEqual } from '../lib/security.js';
 
 if (!admin.apps.length) {
   try {
@@ -53,6 +54,7 @@ const fail = (status, code, message) => {
   const e = new Error(message);
   e.status = status;
   e.code = code;
+  e.isHttp = true;
   return e;
 };
 
@@ -74,6 +76,7 @@ const validDeviceId = (id) =>
   typeof id === 'string' && id.length >= 8 && id.length <= 100;
 
 function getOrigin(req) {
+  if (process.env.APP_ORIGIN) return String(process.env.APP_ORIGIN).replace(/\/+$/, '');
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
   const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
   return host ? `${proto}://${host}` : '';
@@ -381,7 +384,7 @@ async function actionJoin(db, req, body) {
 // ======================= الضيوف =======================
 
 function generateInviteCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 1000000));
 }
 
 async function generateUniqueInviteCode(db) {
@@ -412,9 +415,19 @@ async function actionGetInviteCode(db, req, body) {
   return { ok: true, inviteCode: code };
 }
 
+const GUEST_MAX_PENDING_PER_CLASS = 25;
+
+// حدود الطلبات للضيوف (حماية من تخمين أرقام الحصص ومن إغراق المعلم بالطلبات)
+async function limitGuest(db, req, kind, max, windowSec) {
+  if (await rateLimit(db, `guest_${kind}_${clientIp(req)}`, max, windowSec)) {
+    throw fail(429, 'rate-limited', 'محاولات كثيرة. يرجى الانتظار قليلاً ثم المحاولة مجدداً.');
+  }
+}
+
 async function actionGuestRequest(db, req, body) {
+  await limitGuest(db, req, 'req', 20, 3600);
   const inviteCode = String(body.inviteCode || '').trim();
-  const rawName = String(body.name || '').trim();
+  const rawName = cleanDisplayText(body.name, 50);
   if (!inviteCode || inviteCode.length < 4 || inviteCode.length > 20) {
     throw fail(400, 'bad-request', 'رقم الحصة مطلوب');
   }
@@ -425,11 +438,22 @@ async function actionGuestRequest(db, req, body) {
   const sessionSnap = await db.collection(LIVE_COLLECTION)
     .where('inviteCode', '==', inviteCode).limit(5).get();
   const activeDocs = sessionSnap.docs.filter((d) => d.data().active === true);
-  if (activeDocs.length === 0) throw fail(404, 'no-session', 'رقم الحصة غير صحيح أو انتهت الحصة');
+  if (activeDocs.length === 0) {
+    // محاولة برقم خاطئ: نُشدّد الحد حتى لا يمكن تخمين الأرقام
+    await limitGuest(db, req, 'miss', 8, 3600);
+    throw fail(404, 'no-session', 'رقم الحصة غير صحيح أو انتهت الحصة');
+  }
   const sessionDoc = activeDocs[0];
   const session = sessionDoc.data();
   if (Date.now() - (session.lastPingMs || 0) > VISIBLE_STALE_MS) {
     throw fail(409, 'no-session', 'الحصة غير متاحة حالياً');
+  }
+
+  const pendingSnap = await db.collection(GUEST_COLLECTION)
+    .where('classId', '==', session.classId).where('status', '==', 'pending').limit(GUEST_MAX_PENDING_PER_CLASS + 1).get();
+  const freshPending = pendingSnap.docs.filter((d) => Date.now() - (d.data().createdAtMs || 0) < 10 * 60 * 1000);
+  if (freshPending.length >= GUEST_MAX_PENDING_PER_CLASS) {
+    throw fail(429, 'too-many-pending', 'عدد طلبات الانتظار لهذه الحصة كبير حالياً. حاول بعد قليل.');
   }
 
   const pollToken = crypto.randomBytes(24).toString('hex');
@@ -452,12 +476,13 @@ async function actionGuestRequest(db, req, body) {
 }
 
 async function actionGuestStatus(db, req, body) {
+  await limitGuest(db, req, 'poll', 400, 600);
   const { requestId, pollToken } = body;
-  if (!requestId || !pollToken) throw fail(400, 'bad-request', 'مطلوب');
+  if (!validClassId(requestId) || typeof pollToken !== 'string' || !pollToken) throw fail(400, 'bad-request', 'مطلوب');
   const snap = await db.collection(GUEST_COLLECTION).doc(requestId).get();
   if (!snap.exists) throw fail(404, 'not-found', 'الطلب غير موجود');
   const d = snap.data();
-  if (d.pollToken !== pollToken) throw fail(403, 'forbidden', 'غير مصرح');
+  if (typeof d.pollToken !== 'string' || !safeEqual(d.pollToken, pollToken)) throw fail(403, 'forbidden', 'غير مصرح');
   const sessionSnap = await db.collection(LIVE_COLLECTION).doc(d.classId).get();
   const active = !!(sessionSnap.exists && sessionSnap.data().active
     && sessionSnap.data().sessionNumber === d.sessionNumber);
@@ -470,11 +495,15 @@ async function actionGuestJoin(db, req, body) {
   const domain = process.env.JITSI_DOMAIN || 'meet.194.146.38.131.sslip.io';
   if (!appId || !appSecret) throw fail(500, 'config', 'إعدادات Jitsi غير مكتملة');
 
+  await limitGuest(db, req, 'join', 60, 600);
   const { requestId, pollToken } = body;
+  if (!validClassId(requestId) || typeof pollToken !== 'string' || !pollToken) throw fail(400, 'bad-request', 'مطلوب');
   const snap = await db.collection(GUEST_COLLECTION).doc(requestId).get();
   if (!snap.exists) throw fail(404, 'not-found', 'الطلب غير موجود');
   const g = snap.data();
-  if (g.pollToken !== pollToken) throw fail(403, 'forbidden', 'غير مصرح');
+  if (typeof g.pollToken !== 'string' || !safeEqual(g.pollToken, pollToken)) {
+    throw fail(403, 'forbidden', 'غير مصرح');
+  }
   if (g.status !== 'approved') throw fail(409, 'not-approved', 'لم تتم الموافقة بعد');
 
   const sessionSnap = await db.collection(LIVE_COLLECTION).doc(g.classId).get();
@@ -552,12 +581,9 @@ async function actionGuestRespond(db, req, body) {
 // ======================= Handler =======================
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (applyCors(req, res)) return;
   res.setHeader('Cache-Control', 'no-store');
 
-  if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
@@ -584,10 +610,9 @@ export default async function handler(req, res) {
     }
     return res.status(200).json(result);
   } catch (err) {
-    if (err && err.status) {
+    if (err && err.isHttp) {
       return res.status(err.status).json({ error: err.message, code: err.code });
     }
-    console.error('jitsi-token error:', err);
-    return res.status(500).json({ error: err.message || 'خطأ غير معروف', code: 'server-error' });
+    return sendError(res, err, 'حدث خطأ في الخادم. حاول مرة أخرى.');
   }
 }

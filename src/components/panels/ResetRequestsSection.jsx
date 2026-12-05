@@ -20,6 +20,7 @@ import { createMessageRequest } from '../../services/messageRequests';
 import { fetchClassNames } from '../../utils/helpers';
 import { useConfirm } from '../common/ConfirmContext';
 import { LuFileText, LuInfo, LuSearch, LuTriangleAlert } from 'react-icons/lu';
+import { secureTempPassword } from '../../utils/secure';
 
 const CLAIM_DURATION_MS = 10 * 60 * 1000;
 
@@ -121,7 +122,7 @@ const ResetRequestsSection = ({ user }) => {
     try {
       const randomNum = Math.floor(Math.random() * 900000) + 100000;
       const newUsername = `knight${randomNum}`;
-      const newPassword = Math.floor(Math.random() * 1000000000).toString().padStart(9, '0');
+      const newPassword = secureTempPassword();
 
       await approvePasswordReset({
         requestId: selected.id,

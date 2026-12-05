@@ -3,6 +3,7 @@
 // - يزيد عمر كل طالب بمقدار 1 عند بداية السنة الجديدة
 
 import admin from 'firebase-admin';
+import { isCronAuthorized } from '../lib/security.js';
 
 if (!admin.apps.length) {
   try {
@@ -14,9 +15,8 @@ if (!admin.apps.length) {
 }
 
 export default async function handler(req, res) {
-  // ✅ التعديل هنا: قراءة كلمة السر من الترويسة x-cron-secret
-  const secret = req.headers['x-cron-secret'];
-  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+  // يقبل x-cron-secret أو Authorization: Bearer (الذي ترسله Vercel Cron)
+  if (!isCronAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -65,6 +65,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true, currentYear, ...results });
   } catch (err) {
     console.error('Cron error:', err);
-    return res.status(500).json({ error: err.message, results });
+    return res.status(500).json({ error: 'Internal error', results });
   }
 }

@@ -15,6 +15,7 @@
 import admin from 'firebase-admin';
 import crypto from 'crypto';
 import { sendPush } from '../lib/push.js';
+import { applyCors, isCronAuthorized, clientIp, rateLimit } from '../lib/security.js';
 
 if (!admin.apps.length) {
   try {
@@ -41,6 +42,8 @@ const MAX_AGE_ALLOWED = 100;
 const MIN_AGE_ALLOWED = 3;
 
 const fail = (res, code, msg) => res.status(code).json({ error: msg });
+// خطأ مقصود برسالة آمنة للمستخدم (أي خطأ غيره يُعرض كرسالة عامة)
+const biz = (msg) => { const e = new Error(msg); e.biz = true; return e; };
 const tsMs = (t) => (t && t.toMillis ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : 0));
 
 const toLatinDigits = (s) =>
@@ -150,7 +153,7 @@ const routeFor = (gender, classGender) => {
 
 // ---------- حد الطلبات لكل جهاز ----------
 const hitRateLimit = async (db, req) => {
-  const fwd = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  const fwd = clientIp(req);
   const salt = process.env.CRON_SECRET || 'rr';
   const h = crypto.createHash('sha256').update(fwd + salt).digest('hex').slice(0, 32);
   const hourKey = Math.floor(Date.now() / 3600000);
@@ -173,6 +176,17 @@ const nextRequestNumber = async (db) => {
     tx.set(ref, { last: num }, { merge: true });
   });
   return String(num);
+};
+
+// ---------- هوية الكادر (للاطلاع على تفاصيل القائمة السوداء فقط) ----------
+const authStaff = async (req) => {
+  const idToken = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (!idToken) return null;
+  const decoded = await admin.auth().verifyIdToken(idToken);
+  const q = await admin.firestore().collection('profiles').where('uid', '==', decoded.uid).limit(1).get();
+  if (q.empty) return null;
+  const p = q.docs[0].data();
+  return ['teacher', 'supervisor', 'system_manager'].includes(p.role) ? p : null;
 };
 
 // ---------- هوية المشرف ----------
@@ -240,22 +254,19 @@ const notifySupervisorsOfNewRequest = async (db, supervisorGender) => {
 
 // ============================================================
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-cron-secret');
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (applyCors(req, res, { methods: 'POST, GET, OPTIONS', headers: 'Content-Type, Authorization, x-cron-secret' })) return;
+  res.setHeader('Cache-Control', 'no-store');
   if (!admin.apps.length) return fail(res, 500, 'الخادم غير مهيأ');
 
   const db = admin.firestore();
   const FV = admin.firestore.FieldValue;
   const body = (req.method === 'POST' ? req.body : req.query) || {};
-  const action = String(body.action || '');
+  const action = String(body.action || (req.query && req.query.action) || '');
 
   try {
     // ================= التنظيف التلقائي =================
     if (action === 'cron') {
-      const secret = req.headers['x-cron-secret'];
-      if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) return fail(res, 401, 'Unauthorized');
+      if (!isCronAuthorized(req)) return fail(res, 401, 'Unauthorized');
 
       const now = Date.now();
       const out = { deleted: 0, released: 0, suspended: 0 };
@@ -318,6 +329,50 @@ export default async function handler(req, res) {
         ok: true,
         classes: classes.map(c => ({ id: c.id, name: c.name, gender: c.gender, path: c.path }))
       });
+    }
+
+    // ================= عام: فحص القائمة السوداء (يرجع نعم/لا فقط) =================
+    if (action === 'check-blacklist') {
+      if (await rateLimit(db, `bl_${clientIp(req)}`, 30, 3600)) return fail(res, 429, 'محاولات كثيرة. يرجى المحاولة لاحقاً.');
+      const digits = toLatinDigits(body.phone).replace(/[^\d]/g, '');
+      if (digits.length < 6 || digits.length > 20) return fail(res, 400, 'phone required');
+      const snap = await db.collection('blacklist').where('phone', '==', digits).get();
+      const active = snap.docs.filter(d => { const e = d.data().expiresAt; return !e || tsMs(e) > Date.now(); });
+      if (active.length === 0) return res.status(200).json({ blacklisted: false });
+      let record = null;
+      try {
+        if (await authStaff(req)) {
+          const d = active[0].data();
+          record = { reason: d.reason || '', expiresAt: tsMs(d.expiresAt) || null };
+        }
+      } catch (e) { /* مستدعٍ غير موثّق: نرجع نعم/لا فقط */ }
+      return res.status(200).json(record ? { blacklisted: true, record } : { blacklisted: true });
+    }
+
+    // ================= عام: طلب استعادة بيانات الدخول =================
+    if (action === 'reset-request') {
+      if (body.website) return res.status(200).json({ ok: true });   // فخ الروبوتات
+      if (await rateLimit(db, `rr_${clientIp(req)}`, 6, 3600)) return fail(res, 429, 'محاولات كثيرة. يرجى المحاولة لاحقاً.');
+      const name = cleanText(body.submittedName, 80);
+      const gender = body.submittedGender === 'ذكر' || body.submittedGender === 'أنثى' ? body.submittedGender : '';
+      const age = parseInt(toLatinDigits(body.submittedAge), 10);
+      const phone = normalizePhone(body.submittedPhone);
+      const serial = toLatinDigits(body.submittedSerialNumber).replace(/[^\d]/g, '');
+      if (name.length < 2) return fail(res, 400, 'الاسم مطلوب');
+      if (!gender) return fail(res, 400, 'الجنس مطلوب');
+      if (!Number.isFinite(age) || age < 1 || age > 99) return fail(res, 400, 'العمر غير صحيح');
+      if (!phone) return fail(res, 400, 'رقم الهاتف غير صالح');
+      if (serial.length < 4 || serial.length > 12) return fail(res, 400, 'الرقم التسلسلي غير صالح');
+      if (await rateLimit(db, `rrs_${serial}`, 3, 86400)) return fail(res, 429, 'تم إرسال عدة طلبات لنفس الرقم التسلسلي. يرجى الانتظار.');
+      const ref = await db.collection('passwordResetRequests').add({
+        submittedName: name, submittedGender: gender, submittedAge: age,
+        submittedPhone: phone, submittedSerialNumber: serial,
+        status: 'pending', createdAt: FV.serverTimestamp(),
+        claimedBy: null, claimedAt: null, claimedByName: null,
+        reviewedBy: null, reviewedByName: null, reviewedAt: null,
+        resolvedUserId: null, rejectionReason: null
+      });
+      return res.status(200).json({ ok: true, id: ref.id });
     }
 
     // ================= عام: تقديم طلب =================
@@ -415,12 +470,12 @@ export default async function handler(req, res) {
     if (action === 'claim') {
       await db.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
-        if (!snap.exists) throw new Error('الطلب غير موجود أو تم استلامه من مشرفة أخرى');
+        if (!snap.exists) throw biz('الطلب غير موجود أو تم استلامه من مشرفة أخرى');
         const r = snap.data();
-        if (r.status !== 'pending') throw new Error('تم استلام هذا الطلب من مشرف آخر');
-        if (r.supervisorGender !== sup.gender) throw new Error('هذا الطلب غير متاح لك');
+        if (r.status !== 'pending') throw biz('تم استلام هذا الطلب من مشرف آخر');
+        if (r.supervisorGender !== sup.gender) throw biz('هذا الطلب غير متاح لك');
         const openSnap = await tx.get(db.collection(REQ).where('claimedBy', '==', sup.id).where('status', '==', 'claimed'));
-        if (openSnap.size >= MAX_OPEN) throw new Error(`وصلت للحد الأقصى (${MAX_OPEN} طلبات مفتوحة). أنهِ بعضها أولاً.`);
+        if (openSnap.size >= MAX_OPEN) throw biz(`وصلت للحد الأقصى (${MAX_OPEN} طلبات مفتوحة). أنهِ بعضها أولاً.`);
         tx.update(ref, {
           status: 'claimed',
           claimedBy: sup.id,
@@ -459,7 +514,7 @@ export default async function handler(req, res) {
       if (r.status !== 'suspended') return fail(res, 400, 'الطلب ليس في المعلّقة');
       await db.runTransaction(async (tx) => {
         const openSnap = await tx.get(db.collection(REQ).where('claimedBy', '==', sup.id).where('status', '==', 'claimed'));
-        if (openSnap.size >= MAX_OPEN) throw new Error(`وصلت للحد الأقصى (${MAX_OPEN} طلبات مفتوحة).`);
+        if (openSnap.size >= MAX_OPEN) throw biz(`وصلت للحد الأقصى (${MAX_OPEN} طلبات مفتوحة).`);
         tx.update(ref, { status: 'claimed', claimedAt: FV.serverTimestamp(), messageSentAt: null, suspendedAt: null });
       });
       return res.status(200).json({ ok: true });
@@ -569,7 +624,8 @@ export default async function handler(req, res) {
 
     return fail(res, 400, 'إجراء غير معروف');
   } catch (err) {
-    console.error('registration error:', err);
-    return fail(res, 500, err.message || 'خطأ غير معروف');
+    if (err && err.biz) return fail(res, 400, err.message);
+    console.error('registration error:', err && err.stack ? err.stack : err);
+    return fail(res, 500, 'حدث خطأ غير متوقع. حاول مرة أخرى.');
   }
 }

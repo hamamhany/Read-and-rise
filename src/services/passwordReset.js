@@ -1,26 +1,20 @@
 import { db, auth } from '../firebase';
 import {
-  collection, addDoc, doc, updateDoc, getDocs,
+  collection, doc, updateDoc, getDocs,
   query, where, serverTimestamp, getDoc, limit
 } from 'firebase/firestore';
 import { PASSWORD_RESET_REQUESTS_COLLECTION, PASSWORD_RESET_STATUS } from '../constants';
 
-// المستخدم يُنشئ طلب الاستعادة (من صفحة Login)
+// المستخدم يُنشئ طلب الاستعادة (من صفحة Login) — يمر عبر السيرفر للتحقق وتحديد عدد الطلبات
 export const createPasswordResetRequest = async (data) => {
-  const ref = await addDoc(collection(db, PASSWORD_RESET_REQUESTS_COLLECTION), {
-    ...data,
-    status: PASSWORD_RESET_STATUS.PENDING,
-    createdAt: serverTimestamp(),
-    claimedBy: null,
-    claimedAt: null,
-    claimedByName: null,
-    reviewedBy: null,
-    reviewedByName: null,
-    reviewedAt: null,
-    resolvedUserId: null,
-    rejectionReason: null
+  const res = await fetch('/api/registration', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'reset-request', ...data })
   });
-  return ref.id;
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || 'تعذر إرسال الطلب. حاول مرة أخرى.');
+  return body.id;
 };
 
 // البحث عن مستخدم بالرقم التسلسلي

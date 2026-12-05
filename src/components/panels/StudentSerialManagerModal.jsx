@@ -18,6 +18,7 @@ import {
 import { createMessageRequest } from '../../services/messageRequests';
 import { MESSAGE_REQUEST_TYPES } from '../../constants';
 import { LuHourglass, LuInfo, LuTriangleAlert } from 'react-icons/lu';
+import { secureTempPassword } from '../../utils/secure';
 
 const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
   const confirm = useConfirm();
@@ -174,7 +175,7 @@ const StudentSerialManagerModal = ({ isOpen, onClose, user }) => {
     try {
       const student = internalStudent;
       const newUsername = `knight${Math.floor(Math.random() * 900000) + 100000}`;
-      const newPassword = Math.floor(Math.random() * 1000000000).toString().padStart(9, '0');
+      const newPassword = secureTempPassword();
 
       await createMessageRequest({
         type: MESSAGE_REQUEST_TYPES.PASSWORD_RESET_APPROVAL,

@@ -1,5 +1,6 @@
 // api/cron-support-fallback.js
 import admin from 'firebase-admin';
+import { isCronAuthorized } from '../lib/security.js';
 
 if (!admin.apps.length) {
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
@@ -52,8 +53,8 @@ function buildAiHistory(messages, studentId) {
 }
 
 export default async function handler(req, res) {
-  const secret = req.headers['x-cron-secret'];
-  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+  // يقبل x-cron-secret أو Authorization: Bearer (الذي ترسله Vercel Cron)
+  if (!isCronAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -75,14 +76,14 @@ export default async function handler(req, res) {
 
     for (const doc of snap.docs) {
       const ticket = doc.data();
-      // ✅ سند حوّل المحادثة للإشراف: لا ردود آلية بعد ذلك (توفيراً للباقة)
+  // سند حوّل المحادثة للإشراف: لا ردود آلية بعد ذلك (توفيراً للباقة)
       if (ticket.aiHandedOff === true) continue;
       const messages = ticket.messages || [];
       if (messages.length === 0) continue;
 
       const lastMsg = messages[messages.length - 1];
 
-      // ✅ لا ترد على رسائل سند نفسه، ولا على رسائل المشرف
+  // لا ترد على رسائل سند نفسه، ولا على رسائل المشرف
       if (lastMsg.senderId === AI_SENDER_ID) continue;
       if (lastMsg.senderId === ticket.assignedSupervisorId) continue;
 
@@ -104,7 +105,7 @@ export default async function handler(req, res) {
       try {
         const geminiRes = await fetch(geminiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-cron-secret': process.env.CRON_SECRET || '' },
           body: JSON.stringify({
             message: lastMsg.text,
             history,
@@ -200,7 +201,6 @@ export default async function handler(req, res) {
     console.error('Cron fallback error:', error);
     return res.status(500).json({
       error: 'Internal error',
-      details: String(error.message || error).slice(0, 300),
     });
   }
 }

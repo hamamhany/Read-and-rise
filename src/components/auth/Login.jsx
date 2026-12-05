@@ -23,8 +23,8 @@ import {
 import { FaWhatsapp } from 'react-icons/fa';
 import { auth } from '../../services/firebaseAuth';
 import { db } from '../../firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, updateDoc, query, collection, where, getDocs } from 'firebase/firestore';
+import { signInWithCustomToken, signInWithEmailAndPassword } from 'firebase/auth';
+import { query, collection, where, getDocs } from 'firebase/firestore';
 import { sanitizeInput, arabicToEnglishNumber } from '../../utils/helpers';
 import { createPasswordResetRequest } from '../../services/passwordReset';
 import { callGuestApi } from '../../services/liveSessions';
@@ -42,21 +42,16 @@ const logError = (...args) => {
   if (isDev) console.error(...args);
 };
 
-// حماية بسيطة من التخمين المتكرر (إضافة فوق حماية Firebase نفسها)
+// القفل الحقيقي (5 محاولات خاطئة = إيقاف 45 دقيقة) يطبّقه السيرفر في api/auth.js.
+// هنا نتذكر فقط وقت انتهاء القفل لنعرض العدّاد حتى لو أُعيد تحميل الصفحة.
 const GUARD_KEY = 'rr_login_guard';
-const MAX_FAILS = 5;
-const LOCK_STEPS_SECONDS = [30, 60, 120, 300];
 
 const readGuard = () => {
   try {
     const v = JSON.parse(sessionStorage.getItem(GUARD_KEY) || '{}');
-    return {
-      fails: Number(v.fails) || 0,
-      level: Number(v.level) || 0,
-      until: Number(v.until) || 0
-    };
+    return { until: Number(v.until) || 0 };
   } catch {
-    return { fails: 0, level: 0, until: 0 };
+    return { until: 0 };
   }
 };
 
@@ -68,6 +63,8 @@ const writeGuard = (g) => {
   }
 };
 
+const attemptsWord = (n) => (n === 1 ? 'محاولة واحدة' : n === 2 ? 'محاولتان' : `${n} محاولات`);
+
 const formatWait = (sec) => {
   if (sec < 60) return `${sec} ثانية`;
   const m = Math.floor(sec / 60);
@@ -78,13 +75,43 @@ const formatWait = (sec) => {
 // يحذف علامات الاتجاه المخفية التي قد تأتي عند اللصق من واتساب أو غيره
 const stripInvisible = (s) => String(s).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
 
-const AUTH_CREDENTIAL_ERRORS = [
-  'auth/wrong-password',
-  'auth/user-not-found',
-  'auth/invalid-credential',
-  'auth/invalid-email',
-  'auth/invalid-login-credentials'
-];
+const rrError = (code, extra = {}) => Object.assign(new Error(code), { code }, extra);
+
+// تسجيل الدخول عبر السيرفر (يطبّق قفل المحاولات الفاشلة)
+const loginViaServer = async (username, password, email) => {
+  let res;
+  try {
+    res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'login', username, password })
+    });
+  } catch {
+    throw rrError('auth/network-request-failed');
+  }
+  let data = null;
+  try { data = await res.json(); } catch { /* الرد ليس JSON */ }
+
+  if (res.ok && data && data.token) {
+    const cred = await signInWithCustomToken(auth, data.token);
+    return cred.user;
+  }
+  const code = data && data.code;
+  if (code === 'locked') throw rrError('rr/locked', { retryAfterSec: Number(data.retryAfterSec) || 45 * 60 });
+  if (code === 'bad-credentials') throw rrError('auth/invalid-credential', { remaining: data.remaining });
+  if (code === 'throttled') throw rrError('auth/too-many-requests');
+  if (code === 'disabled') throw rrError('auth/user-disabled');
+  if (code === 'no-profile') throw rrError('rr/no-profile');
+
+  // السيرفر غير مهيأ بعد (أو نسخة التطوير المحلية بلا api): ندخل مباشرة حتى لا يتوقف الموقع
+  // (أي رد ليس JSON يعني أن api/auth غير منشور بعد أو أننا في نسخة التطوير المحلية)
+  const notReady = code === 'auth-not-configured' || !data;
+  if (notReady) {
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    return cred.user;
+  }
+  throw rrError('rr/server');
+};
 
 const GUEST_WAIT_LIMIT_MS = 10 * 60 * 1000;
 
@@ -346,20 +373,12 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
     return () => clearInterval(t);
   }, [lockLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const registerFailure = () => {
-    const g = readGuard();
-    g.fails += 1;
-    if (g.fails >= MAX_FAILS) {
-      const secs = LOCK_STEPS_SECONDS[Math.min(g.level, LOCK_STEPS_SECONDS.length - 1)];
-      g.level += 1;
-      g.fails = 0;
-      g.until = Date.now() + secs * 1000;
-      setLockLeft(secs);
-    }
-    writeGuard(g);
+  // يحفظ وقت انتهاء القفل القادم من السيرفر ويشغّل العدّاد
+  const applyServerLock = (seconds) => {
+    const secs = Math.max(1, Math.ceil(Number(seconds) || 45 * 60));
+    writeGuard({ until: Date.now() + secs * 1000 });
+    setLockLeft(secs);
   };
-
-  const clearGuard = () => writeGuard({ fails: 0, level: 0, until: 0 });
 
   const triggerShake = () => {
     const el = formRef.current;
@@ -465,7 +484,7 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
     if (loading) return;
 
     if (lockLeft > 0) {
-      failWith(`تم إيقاف المحاولات مؤقتاً. يرجى الانتظار ${formatWait(lockLeft)}.`);
+      failWith(`تم إيقاف المحاولات مؤقتاً لحمايتك. يمكنك المحاولة بعد ${formatWait(lockLeft)}.`);
       return;
     }
 
@@ -489,9 +508,8 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
       let docId = null;
       let profile = null;
 
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      firebaseUser = userCredential.user;
-      clearGuard();
+      firebaseUser = await loginViaServer(cleanUsername, password, email);
+      writeGuard({ until: 0 });
 
       const q = query(collection(db, 'profiles'), where('username', '==', cleanUsername));
       const querySnapshot = await getDocs(q);
@@ -502,10 +520,6 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
       }
       docId = querySnapshot.docs[0].id;
       profile = querySnapshot.docs[0].data();
-
-      if (!profile.uid || profile.uid !== firebaseUser.uid) {
-        await updateDoc(doc(db, 'profiles', docId), { uid: firebaseUser.uid });
-      }
 
       if (profile.isFrozen) {
         onFrozen({
@@ -594,15 +608,24 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
       });
     } catch (err) {
       logError(err);
-      if (AUTH_CREDENTIAL_ERRORS.includes(err.code)) {
-        registerFailure();
-        failWith('اسم المستخدم أو كلمة المرور غير صحيحة. يرجى التحقق والمحاولة مرة أخرى.');
+      if (err.code === 'rr/locked') {
+        applyServerLock(err.retryAfterSec);
+        setError('');
+        triggerShake();
+      } else if (err.code === 'auth/invalid-credential') {
+        const left = Number(err.remaining);
+        const hint = left > 0 && left <= 2 ? `\nتبقّى لك ${attemptsWord(left)} قبل الإيقاف المؤقت لمدة 45 دقيقة.` : '';
+        failWith('اسم المستخدم أو كلمة المرور غير صحيحة. يرجى التحقق والمحاولة مرة أخرى.' + hint);
       } else if (err.code === 'auth/too-many-requests') {
         failWith('تم حظر الحساب مؤقتاً بسبب كثرة المحاولات. يرجى المحاولة بعد قليل.');
+      } else if (err.code === 'auth/user-disabled') {
+        failWith('هذا الحساب معطّل. يرجى التواصل مع الإدارة.');
+      } else if (err.code === 'rr/no-profile') {
+        failWith('بيانات الحساب غير موجودة في قاعدة البيانات. يرجى التواصل مع المعلم.');
       } else if (err.code === 'auth/network-request-failed') {
         failWith('فشل الاتصال بالإنترنت. تحقق من اتصالك وحاول مجدداً.');
       } else {
-        failWith('تعذّر تسجيل الدخول. يرجى المحاولة مرة أخرى أو التواصل مع الإدارة.');
+        failWith('تعذّر تسجيل الدخول الآن. يرجى المحاولة بعد قليل أو التواصل مع الإدارة.');
       }
     } finally {
       setLoading(false);

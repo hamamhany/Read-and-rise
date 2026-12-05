@@ -1,5 +1,6 @@
 // api/cron-support-close.js
 import admin from 'firebase-admin';
+import { isCronAuthorized } from '../lib/security.js';
 
 if (!admin.apps.length) {
   try {
@@ -10,11 +11,11 @@ if (!admin.apps.length) {
   } catch (e) { console.error('Admin init failed:', e.message); }
 }
 
-const db = admin.firestore();
+const db = admin.apps.length ? admin.firestore() : null;
 
 export default async function handler(req, res) {
-  const secret = req.headers['x-cron-secret'];
-  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
+  // يقبل x-cron-secret أو Authorization: Bearer (الذي ترسله Vercel Cron)
+  if (!isCronAuthorized(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -159,7 +160,7 @@ export default async function handler(req, res) {
     console.error('Cron error:', err);
     return res.status(500).json({
       success: false,
-      error: err.message,
+      error: 'Internal error',
       results
     });
   }

@@ -4,6 +4,7 @@ import {
   doc, setDoc, collection, query, where, getDocs, limit, serverTimestamp
 } from 'firebase/firestore';
 import { generateId, generateNextTeacherSerialNumber } from '../utils/helpers';
+import { secureTempPassword } from '../utils/secure';
 
 const generateUniqueUsername = async () => {
   for (let i = 0; i < 10; i++) {
@@ -34,7 +35,7 @@ export const createTeacherAccount = async ({
   if (!phone) throw new Error('رقم الهاتف مطلوب');
 
   const username = await generateUniqueUsername();
-  const tempPassword = Math.floor(Math.random() * 1000000000).toString().padStart(9, '0');
+  const tempPassword = secureTempPassword();
   const email = `${username}@readandrise.com`;
 
   let userCredential;

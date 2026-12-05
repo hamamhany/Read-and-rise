@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import './effects.css';
-import './panels-skin.css';
+import './design-system.css';
 import Root from './App.jsx';
 import { initPerfMode } from './utils/perf';
 

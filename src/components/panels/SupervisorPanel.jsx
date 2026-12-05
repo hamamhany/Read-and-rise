@@ -46,6 +46,7 @@ import TeachersManagerModal from './TeachersManagerModal';
 import RegistrationRequestsSection from './RegistrationRequestsSection';
 import { useConfirm, usePrompt } from '../common/ConfirmContext';
 import { LuCalendar, LuCircleCheck, LuGlobe, LuGraduationCap, LuHourglass, LuInfo, LuMegaphone, LuPin, LuSchool, LuShield, LuUsers, LuX } from 'react-icons/lu';
+import { secureTempPassword } from '../../utils/secure';
 
 const ClassTreePickerModal = ({ isOpen, onClose, sections, classes, selectedIds, onConfirm, allowedGenders }) => {
   const [currentId, setCurrentId] = useState(null);
@@ -636,7 +637,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
 
       let currentNum = startNumber;
       let newUsername = `knight${currentNum}`;
-      let tempPassword = Math.floor(Math.random() * 1000000000).toString().padStart(9, '0');
+      let tempPassword = secureTempPassword();
       let email = `${newUsername}@readandrise.com`;
       let userCredential = null;
       let attempts = 0;

@@ -6,6 +6,7 @@
 // ============================================================
 import admin from 'firebase-admin';
 import { sendPush } from '../lib/push.js';
+import { applyCors, sendError, httpError } from '../lib/security.js';
 
 if (!admin.apps.length) {
   try {
@@ -22,10 +23,8 @@ const ALLOWED_ROLES = ['teacher', 'supervisor', 'system_manager'];
 const MAX_CALLS_PER_HOUR = 60;
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (applyCors(req, res)) return;
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!admin.apps.length) return res.status(500).json({ error: 'الخادم غير مهيأ' });
 
@@ -53,13 +52,32 @@ export default async function handler(req, res) {
     if (limited) return res.status(429).json({ error: 'تجاوزت الحد المسموح من الإشعارات بالساعة' });
 
     const { target, title, body, type, url } = req.body || {};
-    if (!target || typeof target !== 'object') return res.status(400).json({ error: 'target مطلوب' });
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      return res.status(400).json({ error: 'target مطلوب' });
+    }
     if (!title && !body) return res.status(400).json({ error: 'العنوان أو النص مطلوب' });
 
-    const result = await sendPush(db, target, { title, body, type, url });
+    // الإرسال لكل المستخدمين مسموح للمشرف ومدير النظام فقط
+    if (target.audience === 'all' && !['supervisor', 'system_manager'].includes(me.role)) {
+      throw httpError(403, 'forbidden', 'غير مصرح');
+    }
+
+    const safeTarget = {
+      userIds: Array.isArray(target.userIds) ? target.userIds.filter((x) => typeof x === 'string').slice(0, 500) : undefined,
+      classIds: Array.isArray(target.classIds) ? target.classIds.filter((x) => typeof x === 'string').slice(0, 120) : undefined,
+      audience: typeof target.audience === 'string' ? target.audience : undefined,
+      gender: target.gender === 'ذكر' || target.gender === 'أنثى' ? target.gender : undefined
+    };
+    const safeType = typeof type === 'string' && /^[a-z0-9_-]{1,40}$/i.test(type) ? type : 'general';
+
+    const result = await sendPush(db, safeTarget, {
+      title: String(title ?? ''),
+      body: String(body ?? ''),
+      type: safeType,
+      url: typeof url === 'string' ? url : '/'
+    });
     return res.status(200).json({ ok: true, ...result });
   } catch (err) {
-    console.error('push error:', err);
-    return res.status(500).json({ error: err.message || 'خطأ غير معروف' });
+    return sendError(res, err, 'تعذر إرسال الإشعار.');
   }
 }

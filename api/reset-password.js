@@ -1,5 +1,14 @@
 // api/reset-password.js
+// ============================================================
+//  تغيير بيانات الدخول (اسم المستخدم + كلمة المرور)
+//
+//  - action = 'complete_profile' : المستخدم يكمل ملفه بنفسه (مرة واحدة فقط، قبل اكتمال الملف)
+//  - أي قيمة أخرى                 : إعادة تعيين من الإدارة
+//        مدير النظام  → أي حساب
+//        المشرف       → حسابات الطلاب فقط
+// ============================================================
 import admin from 'firebase-admin';
+import { applyCors, getCaller, rateLimit, sendError, httpError, isSafeDocId } from '../lib/security.js';
 
 if (!admin.apps.length) {
   try {
@@ -7,105 +16,124 @@ if (!admin.apps.length) {
     if (serviceAccount.project_id) {
       admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
     }
-  } catch (e) { console.error('Admin init failed:', e.message); }
+  } catch (e) { console.error('Admin init failed'); }
 }
 
+const USERNAME_RE = /^[a-z0-9@._-]{3,64}$/;
+const MAX_RESETS_PER_HOUR = 60;
+
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (applyCors(req, res)) return;
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    if (!admin.apps.length) {
-      return res.status(500).json({ error: 'Firebase Admin غير مهيأ' });
-    }
-
-    const authHeader = req.headers.authorization || '';
-    const idToken = authHeader.replace('Bearer ', '').trim();
-    if (!idToken) return res.status(401).json({ error: 'غير مصرح' });
-
-    const decoded = await admin.auth().verifyIdToken(idToken);
-    const requesterUid = decoded.uid;
-
-    const reqSnap = await admin.firestore().collection('profiles')
-      .where('uid', '==', requesterUid).limit(1).get();
-    if (reqSnap.empty) return res.status(403).json({ error: 'الملف الشخصي غير موجود' });
-    const requesterProfile = reqSnap.docs[0].data();
-    const requesterRole = requesterProfile.role;
+    if (!admin.apps.length) throw httpError(500, 'config', 'الخادم غير مهيأ');
+    const db = admin.firestore();
 
     const { action, userId, newUsername, newPassword } = req.body || {};
-    if (!userId || !newUsername || !newPassword) {
-      return res.status(400).json({ error: 'بيانات ناقصة' });
+    const isCompleteProfile = action === 'complete_profile';
+
+    // المستخدم الذي يكمل ملفه قد يكون حسابه مجمّداً لسبب آخر؛ لا نمنعه هنا
+    const { decoded, profile: requester } = await getCaller(req, db, {
+      checkRevoked: true,
+      allowFrozen: isCompleteProfile
+    });
+
+    if (!isSafeDocId(userId) || typeof newUsername !== 'string' || typeof newPassword !== 'string') {
+      throw httpError(400, 'bad-request', 'بيانات ناقصة');
+    }
+    const username = newUsername.trim().toLowerCase();
+    if (!USERNAME_RE.test(username)) {
+      throw httpError(400, 'bad-username', 'اسم المستخدم غير صالح (أحرف إنجليزية وأرقام فقط)');
+    }
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      throw httpError(400, 'weak-password', 'كلمة المرور يجب أن تكون بين 6 و 128 حرفاً');
     }
 
-    const targetRef = admin.firestore().collection('profiles').doc(userId);
-    const targetSnap = await targetRef.get();
-    if (!targetSnap.exists) return res.status(404).json({ error: 'المستخدم غير موجود' });
-    const target = targetSnap.data();
-    if (!target.uid) return res.status(400).json({ error: 'لا يوجد UID' });
+    if (await rateLimit(db, `rp_${decoded.uid}`, MAX_RESETS_PER_HOUR, 3600)) {
+      throw httpError(429, 'rate-limited', 'محاولات كثيرة. حاول لاحقاً.');
+    }
 
-    // =========================================================
-    // ✅ تحديد الصلاحيات والسلوك حسب نوع العملية
-    // =========================================================
-    const isCompleteProfile = action === 'complete_profile';
-    const isSelf = target.uid === requesterUid;
-    const isPrivileged = ['supervisor', 'system_manager'].includes(requesterRole);
+    const targetRef = db.collection('profiles').doc(userId);
+    const targetSnap = await targetRef.get();
+    if (!targetSnap.exists) throw httpError(404, 'not-found', 'المستخدم غير موجود');
+    const target = targetSnap.data();
+    if (!target.uid) throw httpError(400, 'no-uid', 'لا يوجد UID');
+
+    const isSelf = target.uid === decoded.uid;
 
     if (isCompleteProfile) {
-      // المستخدم يكمل ملفه بنفسه فقط
-      if (!isSelf) {
-        return res.status(403).json({ error: 'غير مصرح — يمكنك إكمال ملفك الشخصي فقط' });
+      // المستخدم يكمل ملفه بنفسه فقط، ولمرة واحدة (قبل اكتمال الملف)
+      if (!isSelf) throw httpError(403, 'forbidden', 'غير مصرح — يمكنك إكمال ملفك الشخصي فقط');
+      if (target.isProfileComplete === true) {
+        throw httpError(403, 'already-complete', 'تم إكمال الملف الشخصي مسبقاً');
       }
     } else {
-      // إعادة تعيين كلمة المرور — تتطلب صلاحيات مشرف
-      if (!isPrivileged) {
-        return res.status(403).json({ error: 'ليس لديك صلاحية' });
+      // إعادة تعيين من الإدارة
+      if (requester.role === 'system_manager') {
+        /* مسموح لأي حساب */
+      } else if (requester.role === 'supervisor') {
+        if (target.role !== 'student') {
+          throw httpError(403, 'forbidden', 'يمكن للمشرف إعادة تعيين حسابات الطلاب فقط');
+        }
+      } else {
+        throw httpError(403, 'forbidden', 'ليس لديك صلاحية');
       }
     }
 
     // التحقق من توفر اسم المستخدم
-    const newEmail = `${String(newUsername).toLowerCase()}@readandrise.com`;
+    const newEmail = `${username}@readandrise.com`;
     try {
       const existing = await admin.auth().getUserByEmail(newEmail);
       if (existing.uid !== target.uid) {
-        return res.status(400).json({ error: 'اسم المستخدم هذا مستخدم بالفعل، يرجى اختيار آخر' });
+        throw httpError(400, 'username-taken', 'اسم المستخدم هذا مستخدم بالفعل، يرجى اختيار آخر');
       }
     } catch (err) {
+      if (err.status) throw err;
       if (err.code !== 'auth/user-not-found') throw err;
     }
 
-    // 1. تحديث Firebase Auth — الإيميل والباسورد (يتجاوز شرط التحقق)
+    // 1. تحديث Firebase Auth
     await admin.auth().updateUser(target.uid, {
       email: newEmail,
-      password: String(newPassword),
+      password: newPassword,
       emailVerified: true
     });
 
-    // 2. تحديث الملف الشخصي حسب نوع العملية
+    // 2. تحديث الملف الشخصي
     const profileUpdate = {
-      username: String(newUsername).toLowerCase(),
+      username,
       email: newEmail,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
-
     if (isCompleteProfile) {
-      // ✅ المستخدم أكمل ملفه — يصبح مكتملاً
       profileUpdate.isProfileComplete = true;
       profileUpdate.infoVerified = true;
       profileUpdate.tempPassword = null;
     } else {
-      // ✅ إعادة تعيين — يحتاج المستخدم لإكمال الملف من جديد
       profileUpdate.isProfileComplete = false;
       profileUpdate.infoVerified = false;
       profileUpdate.pendingChanges = null;
       profileUpdate.reviewResult = null;
       profileUpdate.reviewExpiry = null;
-      profileUpdate.tempPassword = String(newPassword);
+      profileUpdate.tempPassword = newPassword;
     }
-
     await targetRef.update(profileUpdate);
+
+    // 3. سجل تدقيق لإعادة التعيين من الإدارة
+    if (!isCompleteProfile) {
+      try {
+        await db.collection('auditLog').add({
+          action: 'reset-password',
+          by: decoded.uid,
+          byRole: requester.role,
+          targetId: userId,
+          targetRole: target.role || '',
+          at: admin.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (e) { /* لا نوقف العملية */ }
+    }
 
     return res.status(200).json({
       success: true,
@@ -113,16 +141,15 @@ export default async function handler(req, res) {
       action: isCompleteProfile ? 'complete_profile' : 'reset_password'
     });
   } catch (err) {
-    console.error('reset-password error:', err);
-    if (err.code === 'auth/email-already-exists') {
-      return res.status(400).json({ error: 'اسم المستخدم هذا مستخدم بالفعل' });
+    if (err && err.code === 'auth/email-already-exists') {
+      return res.status(400).json({ error: 'اسم المستخدم هذا مستخدم بالفعل', code: 'username-taken' });
     }
-    if (err.code === 'auth/invalid-password') {
-      return res.status(400).json({ error: 'كلمة المرور ضعيفة جداً' });
+    if (err && err.code === 'auth/invalid-password') {
+      return res.status(400).json({ error: 'كلمة المرور ضعيفة جداً', code: 'weak-password' });
     }
-    if (err.code === 'auth/uid-not-found' || err.code === 'auth/user-not-found') {
-      return res.status(404).json({ error: 'حساب المصادقة غير موجود' });
+    if (err && (err.code === 'auth/uid-not-found' || err.code === 'auth/user-not-found')) {
+      return res.status(404).json({ error: 'حساب المصادقة غير موجود', code: 'not-found' });
     }
-    return res.status(500).json({ error: err.message || 'خطأ غير معروف' });
+    return sendError(res, err, 'تعذر تنفيذ العملية. حاول مرة أخرى.');
   }
 }

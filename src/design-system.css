@@ -1,0 +1,347 @@
+/* =========================================================
+   design-system.css — نظام التصميم الموحّد لكل اللوحات
+   نفس هوية شاشة الدخول: كحلي + ذهبي، حواف ناعمة، خط واضح.
+   يغيّر المظهر فقط (لا العرض ولا الإخفاء)، فالأقسام التي تختفي
+   عند عدم وجود محتوى تبقى تختفي كما هي.
+   ========================================================= */
+
+:root {
+  --ds-bg: #0a1224;
+  --ds-bar: rgba(10, 18, 36, 0.78);
+  --ds-card: #101b35;
+  --ds-card-2: #14213f;
+  --ds-field: rgba(255, 255, 255, 0.045);
+  --ds-line: rgba(148, 163, 200, 0.17);
+  --ds-line-2: rgba(148, 163, 200, 0.3);
+  --ds-ink: #eef3fc;
+  --ds-muted: #9aa9c6;
+  --ds-accent: #f0c65c;
+  --ds-icon: #f0c65c;
+  --ds-ring: rgba(240, 198, 92, 0.24);
+  --ds-btn-from: #f6d983;
+  --ds-btn-to: #e8b543;
+  --ds-btn-ink: #1b1405;
+  --ds-btn-glow: rgba(240, 198, 92, 0.3);
+  --ds-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -26px rgba(0, 0, 0, 0.8);
+  --ds-modal-shadow: 0 40px 100px -40px rgba(0, 0, 0, 0.85);
+  --ds-chip: rgba(255, 255, 255, 0.06);
+}
+
+html.theme-light {
+  --ds-bg: #f5f3ec;
+  --ds-bar: rgba(251, 250, 246, 0.82);
+  --ds-card: #ffffff;
+  --ds-card-2: #faf8f2;
+  --ds-field: #ffffff;
+  --ds-line: #e4e0d3;
+  --ds-line-2: #cfc9b6;
+  --ds-ink: #14213d;
+  --ds-muted: #5b667f;
+  --ds-accent: #1f3a7a;
+  --ds-icon: #a97812;
+  --ds-ring: rgba(31, 58, 122, 0.18);
+  --ds-btn-from: #2a4a96;
+  --ds-btn-to: #15296a;
+  --ds-btn-ink: #ffffff;
+  --ds-btn-glow: rgba(21, 41, 106, 0.3);
+  --ds-shadow: 0 1px 2px rgba(20, 33, 61, 0.05), 0 14px 32px -22px rgba(20, 33, 61, 0.28);
+  --ds-modal-shadow: 0 40px 90px -44px rgba(20, 33, 61, 0.5);
+  --ds-chip: rgba(20, 33, 61, 0.06);
+}
+
+/* ---------- الصفحة ---------- */
+html body {
+  background:
+    radial-gradient(900px 520px at 100% -10%, rgba(240, 198, 92, 0.08), transparent 70%),
+    radial-gradient(800px 500px at -10% 110%, rgba(70, 110, 220, 0.09), transparent 70%),
+    var(--ds-bg) !important;
+  background-attachment: fixed !important;
+  color: var(--ds-ink);
+}
+html.theme-light body {
+  background:
+    radial-gradient(900px 520px at 100% -10%, rgba(232, 181, 67, 0.16), transparent 70%),
+    radial-gradient(800px 500px at -10% 110%, rgba(31, 58, 122, 0.07), transparent 70%),
+    var(--ds-bg) !important;
+  background-attachment: fixed !important;
+}
+html.theme-light #root { background-color: transparent !important; }
+
+/* ---------- الإطار الرئيسي: بلا بطاقة كبيرة، المحتوى على الصفحة مباشرة ---------- */
+#root div.rounded-3xl[class*="backdrop-blur"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  max-width: 1120px !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#root .container-center:has(> div.rounded-3xl[class*="backdrop-blur"]) {
+  align-items: flex-start;
+  padding: clamp(10px, 2vw, 24px);
+}
+
+/* ---------- شريط الرأس (أول عنصر داخل الإطار) ---------- */
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] {
+  position: sticky;
+  top: 10px;
+  z-index: 40;
+  gap: 14px 18px;
+  padding: 12px 16px !important;
+  margin-bottom: 4px;
+  background: var(--ds-bar);
+  border: 1px solid var(--ds-line) !important;
+  border-radius: 20px;
+  box-shadow: var(--ds-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"]::before {
+  content: '';
+  order: 99;
+  flex: none;
+  width: 50px;
+  height: 50px;
+  margin-inline-start: auto;
+  border-radius: 15px;
+  background: url('/images/logo.png') center / 66% no-repeat, var(--ds-chip);
+  border: 1px solid var(--ds-line);
+}
+/* الشعار أول عنصر من جهة اليمين */
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] { flex-wrap: nowrap; }
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"]::before { order: -1; margin-inline-start: 0; }
+@media (max-width: 640px) {
+  #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] { flex-wrap: wrap; }
+}
+
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] > div:first-child { flex: 1; min-width: 0; }
+/* عنوان اللوحة */
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] h2 {
+  font-family: 'Aref Ruqaa', 'Cairo', serif;
+  font-size: clamp(1.5rem, 3vw, 2rem) !important;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ds-ink) !important;
+}
+
+/* أزرار الرأس الدائرية */
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] button.rounded-full {
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  display: inline-grid;
+  place-items: center;
+  font-size: 19px !important;
+  border-radius: 14px !important;
+  color: var(--ds-ink) !important;
+  background: var(--ds-chip) !important;
+  border: 1px solid var(--ds-line);
+  box-shadow: none !important;
+}
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] button.rounded-full:hover {
+  border-color: var(--ds-accent);
+}
+#root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] button[class*="bg-red-6"] {
+  color: #ff9f9f !important;
+  background: rgba(255, 99, 99, 0.1) !important;
+  border-color: rgba(255, 110, 110, 0.35);
+}
+html.theme-light #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] button[class*="bg-red-6"] {
+  color: #b42318 !important;
+  background: #fdecea !important;
+  border-color: #f1b7b1;
+}
+
+/* ---------- البطاقات: أسطح هادئة موحّدة ---------- */
+#root div[class*="bg-gradient-to-"][class*="dark:from-"],
+#root div.rounded-2xl[class*="border"]:not([class*="bg-gradient-to-"]):not([class*="bg-red"]):not([class*="bg-green"]):not([class*="bg-amber"]) {
+  background-image: none !important;
+  background-color: var(--ds-card) !important;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: 20px;
+  box-shadow: var(--ds-shadow);
+}
+
+/* بلاطات الإدارة (أزرار كبيرة ملوّنة بالتدرج الخافت) تصبح بطاقات قابلة للنقر */
+#root button[class*="bg-gradient-to-"][class*="dark:from-"] {
+  background-image: none !important;
+  background-color: var(--ds-card) !important;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: 18px;
+  box-shadow: var(--ds-shadow);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+#root button[class*="bg-gradient-to-"][class*="dark:from-"]:hover {
+  border-color: var(--ds-accent) !important;
+  transform: translateY(-2px);
+  filter: none;
+}
+
+/* عناوين الأقسام: لون موحّد + أيقونة ذهبية (بدل ألوان قوس قزح) */
+#root div.rounded-3xl[class*="backdrop-blur"] :is(h3, h4)[class*="text-"] {
+  color: var(--ds-ink) !important;
+  font-weight: 800;
+  letter-spacing: -0.005em;
+}
+#root div.rounded-3xl[class*="backdrop-blur"] :is(h3, h4)[class*="text-"] > svg,
+#root div.rounded-3xl[class*="backdrop-blur"] :is(h3, h4)[class*="text-"] svg:first-child {
+  color: var(--ds-icon) !important;
+}
+
+/* ---------- الأزرار ---------- */
+#root :is(button, a)[class*="bg-blue-6"],
+#root :is(button, a)[class*="bg-purple-6"],
+#root :is(button, a)[class*="bg-indigo-6"],
+#root :is(button, a)[class*="bg-violet-6"],
+#root :is(button, a)[class*="bg-fuchsia-6"],
+#root :is(button, a)[class*="bg-pink-6"],
+#root :is(button, a)[class*="bg-orange-6"],
+#root :is(button, a)[class*="bg-amber-6"],
+#root :is(button, a)[class*="bg-yellow-6"],
+#root :is(button, a)[class*="bg-teal-6"],
+#root :is(button, a)[class*="bg-cyan-6"],
+#root :is(button, a)[class*="bg-sky-6"],
+#root :is(button, a).btn-primary,
+#root button[class*="bg-gradient-to-"][class*="from-"][class*="to-"]:not([class*="dark:from-"]):not([class*="bg-green"]):not([class*="bg-red"]):not([class*="bg-emerald"]) {
+  color: var(--ds-btn-ink) !important;
+  background-image: linear-gradient(180deg, var(--ds-btn-from), var(--ds-btn-to)) !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  font-weight: 800;
+  box-shadow: 0 10px 22px -12px var(--ds-btn-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+#root :is(button, a)[class*="bg-blue-6"]:hover,
+#root :is(button, a)[class*="bg-purple-6"]:hover,
+#root :is(button, a)[class*="bg-indigo-6"]:hover,
+#root :is(button, a)[class*="bg-orange-6"]:hover,
+#root :is(button, a)[class*="bg-amber-6"]:hover,
+#root :is(button, a)[class*="bg-teal-6"]:hover,
+#root :is(button, a)[class*="bg-cyan-6"]:hover,
+#root :is(button, a).btn-primary:hover { filter: brightness(1.07); }
+/* الأيقونات داخل الأزرار ترث لون الزر */
+#root :is(button, a):is([class*="bg-blue-6"],[class*="bg-purple-6"],[class*="bg-indigo-6"],[class*="bg-orange-6"],[class*="bg-amber-6"],[class*="bg-teal-6"],[class*="bg-cyan-6"],.btn-primary) svg { color: inherit !important; }
+
+#root :is(button, a)[class*="bg-green-6"],
+#root :is(button, a)[class*="bg-emerald-6"],
+#root :is(button, a)[class*="bg-red-6"],
+#root :is(button, a)[class*="bg-rose-6"] {
+  font-weight: 800;
+  border-radius: 12px;
+  box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- الحقول ---------- */
+#root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.lg-input),
+#root textarea,
+#root select {
+  min-height: 44px;
+  border-radius: 14px !important;
+  background-color: var(--ds-field) !important;
+  border-color: var(--ds-line-2) !important;
+  color: var(--ds-ink) !important;
+}
+#root input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.lg-input):focus,
+#root textarea:focus,
+#root select:focus {
+  border-color: var(--ds-accent) !important;
+  box-shadow: 0 0 0 4px var(--ds-ring) !important;
+  outline: none;
+}
+
+/* ---------- النوافذ المنبثقة ---------- */
+#root .fixed.inset-0:not(.lg-overlay) > div[class*="rounded"] {
+  background-color: var(--ds-card) !important;
+  background-image: none !important;
+  border: 1px solid var(--ds-line) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--ds-modal-shadow) !important;
+  color: var(--ds-ink);
+}
+
+/* ---------- الأزرار الثانوية (رمادية) ---------- */
+#root :is(button, a):is([class*="bg-gray-6"], [class*="bg-gray-7"], [class*="bg-slate-6"], [class*="bg-slate-7"], [class*="bg-zinc-"], [class*="bg-slate-200"], [class*="bg-slate-300"]),
+#root :is(button, a).btn-primary:is([class*="bg-gray-"], [class*="bg-slate-"]) {
+  color: var(--ds-ink) !important;
+  background-image: none !important;
+  background-color: var(--ds-chip) !important;
+  border: 1px solid var(--ds-line-2) !important;
+  box-shadow: none !important;
+  font-weight: 700;
+}
+#root :is(button, a):is([class*="bg-gray-6"], [class*="bg-gray-7"], [class*="bg-slate-6"], [class*="bg-slate-7"], [class*="bg-slate-200"], [class*="bg-slate-300"]):hover,
+#root :is(button, a).btn-primary:is([class*="bg-gray-"], [class*="bg-slate-"]):hover {
+  border-color: var(--ds-accent) !important;
+  filter: none;
+}
+
+/* ---------- عناوين النوافذ ---------- */
+#root .fixed.inset-0:not(.lg-overlay) :is(h2, h3)[class*="text-"] {
+  color: var(--ds-ink) !important;
+  font-weight: 800;
+}
+#root .fixed.inset-0:not(.lg-overlay) :is(h2, h3)[class*="text-"] > svg,
+#root .fixed.inset-0:not(.lg-overlay) :is(h2, h3)[class*="text-"] svg:first-child {
+  color: var(--ds-icon) !important;
+}
+
+/* =========================================================
+   شاشة المحادثة (الدعم الفني)
+   ========================================================= */
+#root .fixed.inset-0.flex-col:has(.chat-scroll) {
+  background:
+    radial-gradient(700px 420px at 100% 0%, rgba(240, 198, 92, 0.07), transparent 70%),
+    var(--ds-bg) !important;
+}
+#root .fixed.inset-0.flex-col:has(.chat-scroll) > div > div[class*="border-b"][class*="backdrop-blur"] {
+  background: var(--ds-bar) !important;
+  border-color: var(--ds-line) !important;
+}
+/* عمود المحادثة في الوسط على الشاشات الكبيرة */
+#root .chat-scroll > div[class*="space-y"] {
+  max-width: 920px;
+  margin-inline: auto;
+}
+#root div[class*="border-t"][class*="backdrop-blur"] > div[class*="rounded-3xl"] {
+  max-width: 920px;
+  margin-inline: auto;
+  background: var(--ds-card) !important;
+  border: 1px solid var(--ds-line-2) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--ds-shadow);
+}
+#root div[class*="border-t"][class*="backdrop-blur"] > div[class*="rounded-3xl"]:focus-within {
+  border-color: var(--ds-accent) !important;
+  box-shadow: 0 0 0 4px var(--ds-ring);
+}
+#root div[class*="border-t"][class*="backdrop-blur"] {
+  background: var(--ds-bar) !important;
+  border-color: var(--ds-line) !important;
+}
+#root div[class*="border-t"][class*="backdrop-blur"] textarea { min-height: 0; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+
+/* فقاعات الرسائل */
+#root div[class*="max-w-[85%]"][class*="rounded-2xl"] {
+  border-radius: 18px;
+  box-shadow: 0 6px 18px -14px rgba(0, 0, 0, 0.6);
+}
+#root div[class*="max-w-[85%]"][class*="bg-blue-6"] {
+  color: var(--ds-btn-ink) !important;
+  background-image: linear-gradient(180deg, var(--ds-btn-from), var(--ds-btn-to)) !important;
+  background-color: transparent !important;
+}
+#root div[class*="max-w-[85%]"]:is([class*="bg-gray-7"], [class*="bg-gray-8"]) {
+  color: var(--ds-ink) !important;
+  background-color: var(--ds-card-2) !important;
+  border: 1px solid var(--ds-line) !important;
+}
+#root div[class*="max-w-[85%]"][class*="bg-purple-6"] {
+  color: var(--ds-ink) !important;
+  background-color: rgba(240, 198, 92, 0.1) !important;
+  border: 1px solid rgba(240, 198, 92, 0.3) !important;
+}
+html.theme-light #root div[class*="max-w-[85%]"][class*="bg-purple-6"] {
+  background-color: #fff6dc !important;
+  border-color: #ecd08a !important;
+}

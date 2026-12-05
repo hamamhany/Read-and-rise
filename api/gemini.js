@@ -1,5 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 import admin from 'firebase-admin';
+import {
+  applyCors, getCaller, isCronAuthorized, rateLimit, httpError, cleanDisplayText
+} from '../lib/security.js';
 
 export const config = {
   maxDuration: 60,
@@ -311,7 +314,7 @@ async function handleModeration(req, res, body) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: 'GEMINI_API_KEY is not configured' });
+    return res.status(500).json({ error: 'الخدمة غير مهيأة' });
   }
 
   const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 15000 } });
@@ -365,12 +368,28 @@ async function handleModeration(req, res, body) {
   return res.status(500).json({ error: 'فشل الاتصال بالمراجعة الآلية' });
 }
 
+const STAFF_ROLES = ['teacher', 'supervisor', 'system_manager'];
+
 export default async function handler(req, res) {
+  if (applyCors(req, res)) return;
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
+    // ===== هوية المستدعي: مهمة cron الداخلية أو مستخدم مسجّل الدخول فقط =====
+    const isCron = isCronAuthorized(req);
+    let caller = null;
+    if (!isCron) {
+      if (!db) throw httpError(500, 'config', 'الخادم غير مهيأ');
+      caller = await getCaller(req, db);
+      const uid = caller.decoded.uid;
+      if ((await rateLimit(db, `gem_m_${uid}`, 15, 60)) || (await rateLimit(db, `gem_d_${uid}`, 300, 86400))) {
+        throw httpError(429, 'rate-limited', 'عدد الرسائل كبير. حاول بعد قليل.');
+      }
+    }
+
     const enabled = await isAiEnabled();
     if (!enabled) {
       return res.status(503).json({
@@ -379,19 +398,37 @@ export default async function handler(req, res) {
       });
     }
 
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    let body;
+    try {
+      body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    } catch {
+      throw httpError(400, 'bad-request', 'طلب غير صالح');
+    }
+    if (!body || typeof body !== 'object') throw httpError(400, 'bad-request', 'طلب غير صالح');
 
-    // ✅ وضع المراجعة الآلية للإعلانات
+    // مراجعة الإعلانات: للكادر فقط
     if (body?.mode === 'moderation') {
+      if (!isCron && !STAFF_ROLES.includes(caller.profile.role)) {
+        throw httpError(403, 'forbidden', 'غير مصرح');
+      }
       return await handleModeration(req, res, body);
     }
 
     // ✅ الوضع العادي (المحادثة)
-    const message = typeof body?.message === 'string' ? body.message.trim() : '';
+    const message = typeof body?.message === 'string' ? body.message.trim().slice(0, 2000) : '';
     const history = body?.history;
-    const userRole = typeof body?.userRole === 'string' ? body.userRole : 'student';
-    const userName = typeof body?.userName === 'string' ? body.userName.trim() : '';
-    const userGender = typeof body?.userGender === 'string' ? body.userGender : '';
+    let userRole = typeof body?.userRole === 'string' ? body.userRole : 'student';
+    let userName = typeof body?.userName === 'string' ? body.userName.trim() : '';
+    let userGender = typeof body?.userGender === 'string' ? body.userGender : '';
+    if (caller) {
+      // الهوية تؤخذ من الملف الموثّق في السيرفر، لا من الطلب (حتى لا يدّعي أحد دوراً ليس له)
+      const p = caller.profile;
+      userRole = p.role || 'student';
+      userName = cleanDisplayText(p.name || p.nickname || '', 80);
+      userGender = p.gender === 'أنثى' ? 'female' : (p.gender === 'ذكر' ? 'male' : '');
+    }
+    if (!Object.prototype.hasOwnProperty.call(ROLE_LABELS, userRole)) userRole = 'student';
+    userName = cleanDisplayText(userName, 80);
     const suppressEndTag = body?.suppressEndTag === true;
 
     if (!message) {
@@ -400,7 +437,7 @@ export default async function handler(req, res) {
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return res.status(500).json({ error: 'GEMINI_API_KEY is not configured' });
+      return res.status(500).json({ error: 'الخدمة غير مهيأة' });
     }
 
     const ai = new GoogleGenAI({
@@ -451,10 +488,13 @@ export default async function handler(req, res) {
     logMessage(MODELS[0], isQuotaFailure ? 'quota' : 'error', attempts).catch(() => {});
     throw lastError || new Error('All models failed');
   } catch (error) {
+    if (error && error.isHttp) {
+      return res.status(error.status).json({ error: error.message, code: error.code });
+    }
+    console.error('gemini error:', error && error.message);
     const status = Number(error?.status);
-    return res.status(status >= 400 && status < 600 ? status : 500).json({
+    return res.status(status === 429 || status === 503 ? status : 500).json({
       error: 'Failed to generate content from Gemini',
-      details: String(error?.message || error).slice(0, 300),
     });
   }
 }

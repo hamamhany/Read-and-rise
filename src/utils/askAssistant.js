@@ -1,6 +1,16 @@
 // src/utils/askAssistant.js
 import { useSyncExternalStore } from 'react';
 import { sendTicketMessage, requestTicketEnd, logSecurityIncident, markAiHandedOff } from '../services/support';
+import { auth } from '../services/firebaseAuth';
+
+// الخادم يتحقق من هوية المستخدم قبل استدعاء الذكاء الاصطناعي
+const authHeaders = async () => {
+  const headers = { 'Content-Type': 'application/json' };
+  try {
+    if (auth.currentUser) headers.Authorization = `Bearer ${await auth.currentUser.getIdToken()}`;
+  } catch { /* بدون توكن: سيرفض الخادم الطلب */ }
+  return headers;
+};
 
 export const AI_SENDER = {
   id: 'ai-assistant',
@@ -56,7 +66,7 @@ export async function askAssistant({
   try {
     const response = await fetch('/api/gemini', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authHeaders(),
       body: JSON.stringify({ message, history, userRole, suppressEndTag, userName, userGender }),
     });
 
@@ -74,7 +84,7 @@ export async function askAssistant({
 
     await sendTicketMessage(ticketId, AI_SENDER, data.text);
 
-    // ✅ سند حوّل المحادثة لقسم الإشراف: نسجّل ذلك فلا يرد سند بعدها إطلاقاً
+    //  سند حوّل المحادثة لقسم الإشراف: نسجّل ذلك فلا يرد سند بعدها إطلاقاً
     if (data.handoff) {
       try {
         await markAiHandedOff(ticketId);
@@ -104,7 +114,7 @@ export async function askAssistant({
   }
 }
 /**
- * ✅ مراجعة محتوى الإعلان قبل النشر (عبر المساعد الذكي سند)
+ *  مراجعة محتوى الإعلان قبل النشر (عبر المساعد الذكي سند)
  * - يستدعي /api/gemini بوضع المراجعة (mode: 'moderation')
  * - يعيد { safe, reason, confidence }
  * - إذا فشل الاتصال: { safe: false, error: true, reason } → يُرسَل للمدير للمراجعة اليدوية
@@ -113,7 +123,7 @@ export const reviewAnnouncementContent = async (title, body) => {
   try {
     const response = await fetch('/api/gemini', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await authHeaders(),
       body: JSON.stringify({
         mode: 'moderation',
         title: title || '',
