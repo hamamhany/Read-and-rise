@@ -113,7 +113,23 @@ html.theme-light #root { background-color: transparent !important; }
 #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] { flex-wrap: nowrap; }
 #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"]::before { order: -1; margin-inline-start: 0; }
 @media (max-width: 640px) {
-  #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] { flex-wrap: wrap; }
+  #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] {
+    flex-wrap: wrap;
+    row-gap: 10px;
+    padding: 10px 12px !important;
+  }
+  /* العنوان بجانب الشعار في السطر الأول، والأزرار تنزل لسطر ثانٍ إذا لم تتسع */
+  #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] > div:first-child {
+    flex: 1 1 calc(100% - 74px) !important;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] > div:not(:first-child) {
+    margin-inline-start: auto;
+  }
+  #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] h2 {
+    font-size: clamp(1.3rem, 6vw, 1.7rem) !important;
+  }
 }
 
 #root div.rounded-3xl[class*="backdrop-blur"] > div:first-child[class*="border-b"] > div:first-child { flex: 1; min-width: 0; }
@@ -124,6 +140,12 @@ html.theme-light #root { background-color: transparent !important; }
   font-weight: 700;
   line-height: 1.25;
   color: var(--ds-ink) !important;
+}
+
+/* لا تنكسر العناوين حرفاً حرفاً أبداً (القاعدة القديمة anywhere كانت تُصغّر أدنى عرض للعنوان) */
+#root :is(h1, h2, h3, h4) {
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 /* أزرار الرأس الدائرية */
