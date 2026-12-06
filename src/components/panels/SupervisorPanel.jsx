@@ -45,6 +45,8 @@ import StudentSerialManagerModal from './StudentSerialManagerModal';
 import TeachersManagerModal from './TeachersManagerModal';
 import RegistrationRequestsSection from './RegistrationRequestsSection';
 import { useConfirm, usePrompt } from '../common/ConfirmContext';
+import MuqriaBox from '../common/MuqriaBox';
+import MuqriaCreateModal from './MuqriaCreateModal';
 import { LuCalendar, LuCircleCheck, LuGlobe, LuGraduationCap, LuHourglass, LuInfo, LuMegaphone, LuPin, LuSchool, LuShield, LuUsers, LuX } from 'react-icons/lu';
 import { secureTempPassword } from '../../utils/secure';
 
@@ -252,6 +254,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
 
   const [showClassesManager, setShowClassesManager] = useState(false);
   const [showSerialManager, setShowSerialManager] = useState(false);
+  const [showMuqriaCreate, setShowMuqriaCreate] = useState(false);
   const [showTeachersManager, setShowTeachersManager] = useState(false);
 
   const [permissions, setPermissions] = useState({ reports: true, resets: true, support: true });
@@ -813,11 +816,14 @@ const SupervisorPanel = ({ user, onLogout }) => {
           </button>
         </div>
 
+        {/* خانة المقرئة: تظهر فقط إذا وُكّلت إليك مقرئة فعلاً */}
+        <MuqriaBox />
+
         <div className="bg-slate-50 dark:bg-gray-800/60 p-6 rounded-2xl border border-indigo-300 dark:border-indigo-500/20">
           <h3 className="text-xl font-semibold text-indigo-800 dark:text-indigo-200 flex items-center gap-2 mb-3">
             <FaGraduationCap /> الشعب والمعلمين
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <button onClick={() => setShowClassesManager(true)} className="bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2">
               <FaLayerGroup /> إدارة الشعب والأقسام
             </button>
@@ -826,6 +832,9 @@ const SupervisorPanel = ({ user, onLogout }) => {
             </button>
             <button onClick={() => setShowSerialManager(true)} className="bg-cyan-600 hover:bg-cyan-700 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2">
               <FaUserCog /> إدارة الطلاب بالرقم التسلسلي
+            </button>
+            <button onClick={() => setShowMuqriaCreate(true)} className="bg-teal-600 hover:bg-teal-700 text-white py-3 rounded-lg font-bold flex items-center justify-center gap-2">
+              <FaGraduationCap /> إنشاء مقرئة
             </button>
           </div>
         </div>
@@ -1172,6 +1181,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
       <SectionsManagerModal isOpen={showClassesManager} onClose={() => setShowClassesManager(false)} user={user} mode="supervisor" />
       <StudentSerialManagerModal isOpen={showSerialManager} onClose={() => setShowSerialManager(false)} user={user} />
       <TeachersManagerModal isOpen={showTeachersManager} onClose={() => setShowTeachersManager(false)} user={user} />
+      <MuqriaCreateModal isOpen={showMuqriaCreate} onClose={() => setShowMuqriaCreate(false)} />
     </div>
   );
 };

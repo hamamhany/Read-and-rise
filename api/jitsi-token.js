@@ -12,9 +12,18 @@
 //   action = "guest-join"      → الضيف المقبول يستلم JWT مقيد (بدون توكن)
 //   action = "guest-list"      → المعلم يستعلم عن طلبات الضيوف المعلقة
 //   action = "guest-respond"   → المعلم يوافق أو يرفض طلب ضيف
+//   --- المقرئات ---
+//   action = "muqria-lookup"     → المشرف يبحث عن المسؤول (رقم تسلسلي / اسم مستخدم)
+//   action = "muqria-create"     → المشرف ينشئ مقرئة
+//   action = "muqria-mine"       → مقرئاتي (كمسؤول) + ما أنشأته
+//   action = "muqria-join"       → المسؤول يدخل غرفته (مشرف للغرفة)
+//   action = "muqria-end"        → إنهاء مقرئة
+//   action = "muqria-guest-join" → المشارك يدخل برمز من 8 أرقام + اسمه (بدون حساب)
+//   action = "muqria-status"     → المشارك يتابع هل المقرئة ما زالت قائمة
 import admin from 'firebase-admin';
 import crypto from 'crypto';
-import { applyCors, clientIp, rateLimit, sendError, cleanDisplayText, safeEqual } from '../lib/security.js';
+import { applyCors, clientIp, rateLimit, sendError, cleanDisplayText, safeEqual, toLatinDigits } from '../lib/security.js';
+import { dispatchNotification } from '../lib/push.js';
 
 if (!admin.apps.length) {
   try {
@@ -42,6 +51,7 @@ const JWT_LIFETIME_SEC = 60 * 60 * 6;
 const AVATAR_FILES = {
   student: 'Image student.png',
   teacher: 'Image teacher.png',
+  supervisor: 'Image teacher.png',
   system_manager: 'Image boss.png'
 };
 const GUEST_AVATAR_FILE = 'Intruder.png';
@@ -187,6 +197,16 @@ async function actionStart(db, req, body) {
   if (startedNew) {
     await cleanupDevices(db, classId);
     await cleanupGuestRequests(db, classId);
+    // إشعار الطلاب (جرس + هاتف) ببدء الحصة — لا يعطّل فتح الحصة لو فشل
+    try {
+      await dispatchNotification(db, { classIds: [classId] }, {
+        title: 'بدأت الحصة الآن',
+        body: `بدأت حصة ${cls.name || 'شعبتك'} مع ${profile.name || profile.nickname || 'المعلم'}. ادخل الآن.`,
+        type: 'class_started', tag: `class-start-${classId}`, relatedId: classId
+      }, { inApp: true, budgetMs: 3000 });
+    } catch (e) {
+      console.warn('class start notification failed:', e.message);
+    }
   }
   return { ok: true, sessionNumber: result.sessionNumber, roomName: result.roomName };
 }
@@ -578,6 +598,272 @@ async function actionGuestRespond(db, req, body) {
   return { ok: true, status };
 }
 
+
+// ======================= المقرئات =======================
+
+const MUQRIA_COLLECTION = 'muqriat';
+const MUQRIA_MAX_MS = 8 * 60 * 60 * 1000;            // أقصى مدة للمقرئة بعد موعد بدئها
+const MUQRIA_MAX_DELAY_MIN = 60 * 24 * 30;           // أبعد موعد: 30 يوماً
+const MUQRIA_CREATOR_ROLES = ['supervisor', 'system_manager'];
+const MUQRIA_TZ = 'Asia/Amman';
+
+const fmtMuqriaTime = (ms) => {
+  try {
+    return new Intl.DateTimeFormat('ar-EG', { timeZone: MUQRIA_TZ, dateStyle: 'full', timeStyle: 'short' }).format(new Date(ms));
+  } catch (e) {
+    return new Date(ms).toISOString();
+  }
+};
+
+const displayNameOf = (p) => p.name || p.nickname || p.username || 'مستخدم';
+
+const muqriaView = (id, m, now = Date.now()) => ({
+  id,
+  name: m.name,
+  code: m.code,
+  status: m.status,
+  responsibleId: m.responsibleId,
+  responsibleName: m.responsibleName,
+  responsibleRole: m.responsibleRole,
+  createdByName: m.createdByName,
+  startAtMs: m.startAtMs,
+  createdAtMs: m.createdAtMs,
+  serverNowMs: now,
+  isOpen: now >= m.startAtMs
+});
+
+const muqriaIsLive = (m, now = Date.now()) =>
+  !!(m && m.status === 'active' && now <= (m.startAtMs || 0) + MUQRIA_MAX_MS);
+
+function signRoomJwt(roomName, user) {
+  const appId = process.env.JITSI_APP_ID;
+  const appSecret = process.env.JITSI_APP_SECRET;
+  const domain = process.env.JITSI_DOMAIN || 'meet.194.146.38.131.sslip.io';
+  if (!appId || !appSecret) throw fail(500, 'config', 'إعدادات Jitsi غير مكتملة');
+  const nowSec = Math.floor(Date.now() / 1000);
+  return signJwt({
+    aud: appId, iss: appId, sub: domain,
+    room: String(roomName || '').toLowerCase(),
+    nbf: nowSec - 10, exp: nowSec + JWT_LIFETIME_SEC,
+    context: { user }
+  }, appSecret);
+}
+
+async function generateUniqueMuqriaCode(db) {
+  for (let i = 0; i < 12; i++) {
+    const code = String(crypto.randomInt(10000000, 100000000)); // 8 أرقام بدون صفر بادئ
+    const existing = await db.collection(MUQRIA_COLLECTION).where('code', '==', code).limit(5).get();
+    if (!existing.docs.some((d) => muqriaIsLive(d.data()))) return code;
+  }
+  throw fail(500, 'server-error', 'تعذر توليد رمز المقرئة، حاول مرة أخرى.');
+}
+
+// يبحث عن المسؤول: الرقم التسلسلي (المعلمون) أو اسم المستخدم (المشرفون)
+async function findResponsible(db, rawQuery) {
+  const q = toLatinDigits(cleanDisplayText(rawQuery, 60)).trim();
+  if (q.length < 3) throw fail(400, 'bad-request', 'اكتب الرقم التسلسلي للمسؤول');
+
+  const tryField = async (field, value) => {
+    const snap = await db.collection('profiles').where(field, '==', value).limit(3).get();
+    return snap.docs.find((d) => ['teacher', 'supervisor'].includes(d.data().role));
+  };
+
+  let doc = await tryField('serialNumber', q);
+  if (!doc && /^\d+$/.test(q)) doc = await tryField('serialNumber', Number(q));
+  if (!doc) doc = await tryField('username', q.toLowerCase());
+  if (!doc) throw fail(404, 'not-found', 'لم يتم العثور على معلم أو مشرف بهذا الرقم.');
+  const p = doc.data();
+  if (p.isFrozen) throw fail(409, 'frozen', 'هذا الحساب مجمّد ولا يمكن تعيينه.');
+  return { id: doc.id, name: displayNameOf(p), role: p.role };
+}
+
+async function actionMuqriaLookup(db, req, body) {
+  const { decoded, profile } = await getCaller(db, req);
+  if (!MUQRIA_CREATOR_ROLES.includes(profile.role)) throw fail(403, 'forbidden', 'غير مسموح');
+  if (await rateLimit(db, `mq_lookup_${decoded.uid}`, 120, 3600)) {
+    throw fail(429, 'rate-limited', 'محاولات كثيرة، انتظر قليلاً.');
+  }
+  const r = await findResponsible(db, body.query);
+  return { ok: true, responsible: r };
+}
+
+async function actionMuqriaCreate(db, req, body) {
+  const { decoded, profileDoc, profile } = await getCaller(db, req);
+  if (!MUQRIA_CREATOR_ROLES.includes(profile.role)) throw fail(403, 'forbidden', 'إنشاء المقرئة للمشرف فقط.');
+  if (await rateLimit(db, `mq_create_${decoded.uid}`, 30, 3600)) {
+    throw fail(429, 'rate-limited', 'أنشأت مقرئات كثيرة، انتظر قليلاً.');
+  }
+
+  const name = cleanDisplayText(body.name, 60);
+  if (name.length < 2) throw fail(400, 'bad-request', 'اكتب اسم المقرئة (حرفان على الأقل).');
+
+  const delayMin = Math.floor(Number(body.delayMinutes));
+  if (!Number.isFinite(delayMin) || delayMin < 1 || delayMin > MUQRIA_MAX_DELAY_MIN) {
+    throw fail(400, 'bad-request', 'حدّد بعد كم وقت تبدأ المقرئة (من دقيقة إلى 30 يوماً).');
+  }
+
+  const responsible = await findResponsible(db, body.query);
+  if (responsible.role === 'supervisor' && body.confirmSupervisor !== true) {
+    throw fail(409, 'confirm-supervisor', 'المسؤول مشرف وليس معلماً. أكّد للمتابعة.');
+  }
+
+  const now = Date.now();
+  const startAtMs = now + delayMin * 60 * 1000;
+  const code = await generateUniqueMuqriaCode(db);
+  const ref = db.collection(MUQRIA_COLLECTION).doc();
+  const data = {
+    name,
+    code,
+    status: 'active',
+    roomName: `rr-muqria-${crypto.randomBytes(8).toString('hex')}`,
+    responsibleId: responsible.id,
+    responsibleName: responsible.name,
+    responsibleRole: responsible.role,
+    createdById: profileDoc.id,
+    createdByName: displayNameOf(profile),
+    startAtMs,
+    createdAtMs: now,
+    remindSentMs: null,
+    startSentMs: null,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  };
+  await ref.set(data);
+
+  try {
+    await dispatchNotification(db, { userIds: [responsible.id] }, {
+      title: 'تم تعيينك مسؤولاً عن مقرئة',
+      body: `عيّنك ${data.createdByName} مسؤولاً عن مقرئة "${name}". تبدأ ${fmtMuqriaTime(startAtMs)}.\nرمز الدخول: ${code}`,
+      type: 'muqria_assigned', tag: `muqria-assigned-${ref.id}`, relatedId: ref.id
+    }, { inApp: true, budgetMs: 3000 });
+  } catch (e) {
+    console.warn('muqria assigned notification failed:', e.message);
+  }
+
+  return { ok: true, muqria: muqriaView(ref.id, data, now) };
+}
+
+async function actionMuqriaMine(db, req) {
+  const { profileDoc } = await getCaller(db, req);
+  const now = Date.now();
+  const [respSnap, createdSnap] = await Promise.all([
+    db.collection(MUQRIA_COLLECTION).where('responsibleId', '==', profileDoc.id).limit(50).get(),
+    db.collection(MUQRIA_COLLECTION).where('createdById', '==', profileDoc.id).limit(50).get()
+  ]);
+  const pick = (snap) => snap.docs
+    .filter((d) => muqriaIsLive(d.data(), now))
+    .map((d) => muqriaView(d.id, d.data(), now))
+    .sort((a, b) => a.startAtMs - b.startAtMs);
+  const responsible = pick(respSnap);
+  // الرمز لا يظهر إلا للمسؤول والمنشئ
+  const created = pick(createdSnap);
+  return { ok: true, serverNowMs: now, responsible, created };
+}
+
+async function actionMuqriaJoin(db, req, body) {
+  const { profileDoc, profile } = await getCaller(db, req);
+  const { muqriaId } = body;
+  if (!validClassId(muqriaId)) throw fail(400, 'bad-request', 'muqriaId مطلوب');
+  const snap = await db.collection(MUQRIA_COLLECTION).doc(muqriaId).get();
+  if (!snap.exists) throw fail(404, 'no-muqria', 'المقرئة غير موجودة.');
+  const m = snap.data();
+  if (!muqriaIsLive(m)) throw fail(409, 'no-muqria', 'انتهت هذه المقرئة.');
+  if (m.responsibleId !== profileDoc.id) throw fail(403, 'forbidden', 'هذه المقرئة ليست من مسؤوليتك.');
+
+  const avatar = getAvatarUrl(req, profile.role);
+  const user = { id: profileDoc.id, name: displayNameOf(profile), moderator: true, affiliation: 'owner' };
+  if (avatar) user.avatar = avatar;
+  await snap.ref.update({ responsibleJoinedMs: Date.now() });
+
+  return {
+    ok: true,
+    jwt: signRoomJwt(m.roomName, user),
+    name: user.name,
+    moderator: true,
+    roomName: m.roomName,
+    avatar,
+    muqriaName: m.name,
+    muqriaId: snap.id,
+    code: m.code,
+    startAtMs: m.startAtMs
+  };
+}
+
+async function actionMuqriaEnd(db, req, body) {
+  const { profileDoc, profile } = await getCaller(db, req);
+  const { muqriaId } = body;
+  if (!validClassId(muqriaId)) throw fail(400, 'bad-request', 'muqriaId مطلوب');
+  const ref = db.collection(MUQRIA_COLLECTION).doc(muqriaId);
+  const snap = await ref.get();
+  if (!snap.exists) return { ok: true, ended: false };
+  const m = snap.data();
+  const allowed = m.responsibleId === profileDoc.id || m.createdById === profileDoc.id || profile.role === 'system_manager';
+  if (!allowed) throw fail(403, 'forbidden', 'غير مسموح');
+  if (m.status !== 'ended') {
+    await ref.update({ status: 'ended', endedAtMs: Date.now() });
+  }
+  return { ok: true, ended: true };
+}
+
+async function findLiveMuqriaByCode(db, req, rawCode) {
+  const code = toLatinDigits(String(rawCode || '')).replace(/\s+/g, '');
+  if (!/^\d{8}$/.test(code)) {
+    await limitGuest(db, req, 'mqmiss', 8, 3600);
+    throw fail(400, 'bad-request', 'رمز المقرئة يتكون من 8 أرقام.');
+  }
+  const snap = await db.collection(MUQRIA_COLLECTION).where('code', '==', code).limit(5).get();
+  const live = snap.docs.find((d) => muqriaIsLive(d.data()));
+  if (!live) {
+    // رمز خاطئ: نشدّد الحد حتى لا يمكن تخمين الرموز
+    await limitGuest(db, req, 'mqmiss', 8, 3600);
+    throw fail(404, 'no-muqria', 'رمز المقرئة غير صحيح أو انتهت المقرئة.');
+  }
+  return live;
+}
+
+async function actionMuqriaGuestJoin(db, req, body) {
+  await limitGuest(db, req, 'mqjoin', 120, 600);
+  const rawName = cleanDisplayText(body.name, 50);
+  if (!rawName || rawName.length < 2) throw fail(400, 'bad-request', 'اكتب اسمك (حرفان على الأقل).');
+
+  const doc = await findLiveMuqriaByCode(db, req, body.code);
+  const m = doc.data();
+  const now = Date.now();
+
+  if (now < m.startAtMs) {
+    return { ok: true, waiting: true, muqriaName: m.name, startAtMs: m.startAtMs, serverNowMs: now };
+  }
+
+  const origin = getOrigin(req);
+  const avatar = origin ? `${origin}/images/${encodeURIComponent(AVATAR_FILES.student)}` : '';
+  const user = {
+    id: `mq-${crypto.randomBytes(6).toString('hex')}`,
+    name: rawName,
+    moderator: false,
+    affiliation: 'member'
+  };
+  if (avatar) user.avatar = avatar;
+
+  return {
+    ok: true,
+    waiting: false,
+    jwt: signRoomJwt(m.roomName, user),
+    name: rawName,
+    roomName: m.roomName,
+    avatar,
+    muqriaName: m.name,
+    muqriaId: doc.id,
+    isMuqria: true
+  };
+}
+
+async function actionMuqriaStatus(db, req, body) {
+  await limitGuest(db, req, 'mqstat', 400, 600);
+  const id = body.muqriaId;
+  if (!validClassId(id)) throw fail(400, 'bad-request', 'مطلوب');
+  const snap = await db.collection(MUQRIA_COLLECTION).doc(id).get();
+  return { ok: true, active: snap.exists && muqriaIsLive(snap.data()) };
+}
+
 // ======================= Handler =======================
 
 export default async function handler(req, res) {
@@ -606,6 +892,13 @@ export default async function handler(req, res) {
       case 'guest-join': result = await actionGuestJoin(db, req, body); break;
       case 'guest-list': result = await actionGuestList(db, req, body); break;
       case 'guest-respond': result = await actionGuestRespond(db, req, body); break;
+      case 'muqria-lookup': result = await actionMuqriaLookup(db, req, body); break;
+      case 'muqria-create': result = await actionMuqriaCreate(db, req, body); break;
+      case 'muqria-mine': result = await actionMuqriaMine(db, req); break;
+      case 'muqria-join': result = await actionMuqriaJoin(db, req, body); break;
+      case 'muqria-end': result = await actionMuqriaEnd(db, req, body); break;
+      case 'muqria-guest-join': result = await actionMuqriaGuestJoin(db, req, body); break;
+      case 'muqria-status': result = await actionMuqriaStatus(db, req, body); break;
       default: throw fail(400, 'bad-action', 'إجراء غير معروف');
     }
     return res.status(200).json(result);

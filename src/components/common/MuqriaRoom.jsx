@@ -1,0 +1,234 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import toast from 'react-hot-toast';
+import { JITSI_DOMAIN } from '../../constants';
+import { muqriaStatus, muqriaEnd } from '../../services/liveSessions';
+import { LuInfo } from 'react-icons/lu';
+
+const STATUS_POLL_MS = 20000;
+
+const TOOLBAR_BUTTONS = [
+  'camera', 'chat', 'closedcaptions', 'desktop', 'filmstrip', 'fullscreen', 'hangup',
+  'microphone', 'noisesuppression', 'participants-pane', 'raisehand', 'reactions',
+  'select-background', 'settings', 'tileview', 'toggle-camera', 'videoquality'
+];
+const MODERATOR_EXTRA = ['mute-everyone', 'mute-video-everyone', 'shareaudio', 'sharedvideo', 'recording'];
+
+function loadJitsiScript() {
+  return new Promise((resolve, reject) => {
+    if (window.JitsiMeetExternalAPI) return resolve();
+    const existing = document.getElementById('jitsi-external-api');
+    if (existing) {
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', () => reject(new Error('تعذر تحميل المحاضرة')));
+      return;
+    }
+    const s = document.createElement('script');
+    s.id = 'jitsi-external-api';
+    s.src = `https://${JITSI_DOMAIN}/external_api.js`;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('تعذر تحميل المحاضرة'));
+    document.body.appendChild(s);
+  });
+}
+
+/**
+ * غرفة المقرئة.
+ * data: { jwt, roomName, name, avatar, muqriaName, muqriaId, moderator? }
+ * المشارك: يتحدث ويفتح الكاميرا ويستخدم الدردشة عادي (مثل أي اجتماع).
+ * المسؤول (moderator): يتحكم بالغرفة وله زر إنهاء المقرئة للجميع.
+ */
+const MuqriaRoom = ({ data, onClose }) => {
+  const containerRef = useRef(null);
+  const apiRef = useRef(null);
+  const closingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const moderator = !!data.moderator;
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [askEnd, setAskEnd] = useState(false);
+
+  useEffect(() => {
+    let disposed = false;
+    let statusTimer = null;
+    let loadingTimer = null;
+
+    const shutdown = () => {
+      if (apiRef.current) {
+        try { apiRef.current.dispose(); } catch (e) { /* ignore */ }
+        apiRef.current = null;
+      }
+    };
+
+    const closeRoom = (msg) => {
+      if (closingRef.current) return;
+      closingRef.current = true;
+      if (statusTimer) clearInterval(statusTimer);
+      shutdown();
+      if (msg) toast(msg, { icon: <LuInfo />, duration: 5000 });
+      if (onCloseRef.current) onCloseRef.current();
+    };
+
+    (async () => {
+      try {
+        await loadJitsiScript();
+        if (disposed || !containerRef.current) return;
+
+        const options = {
+          roomName: data.roomName,
+          parentNode: containerRef.current,
+          width: '100%',
+          height: '100%',
+          lang: 'ar',
+          jwt: data.jwt,
+          userInfo: { displayName: data.name },
+          configOverwrite: {
+            prejoinConfig: { enabled: false, hideDisplayName: true },
+            prejoinPageEnabled: false,
+            requireDisplayName: false,
+            readOnlyName: true,
+            disableProfile: true,
+            disableDeepLinking: true,
+            defaultLanguage: 'ar',
+            startWithAudioMuted: true,
+            startWithVideoMuted: true,
+            disableInviteFunctions: true,
+            securityUi: { hideLobbyButton: true, disableLobbyPassword: true },
+            toolbarButtons: moderator ? [...TOOLBAR_BUTTONS, ...MODERATOR_EXTRA] : TOOLBAR_BUTTONS,
+            buttonsWithNotifyClick: [
+              { key: 'hangup', preventExecution: true },
+              { key: 'hangup-menu', preventExecution: true },
+              { key: 'end-meeting', preventExecution: true }
+            ],
+            subject: data.muqriaName ? `مقرئة ${data.muqriaName}` : 'مقرئة'
+          },
+          interfaceConfigOverwrite: {
+            SETTINGS_SECTIONS: ['devices', 'language', 'sounds'],
+            JITSI_WATERMARK_LINK: '',
+            BRAND_WATERMARK_LINK: '',
+            SUPPORT_URL: ''
+          }
+        };
+
+        const api = new window.JitsiMeetExternalAPI(JITSI_DOMAIN, options);
+        apiRef.current = api;
+
+        api.addListener('videoConferenceJoined', () => {
+          setLoading(false);
+          try { api.executeCommand('displayName', data.name); } catch (e) { /* ignore */ }
+          if (data.avatar) {
+            try { api.executeCommand('avatarUrl', data.avatar); } catch (e) { /* ignore */ }
+          }
+        });
+
+        api.addListener('displayNameChange', (e) => {
+          if (e && e.displayname && e.displayname !== data.name) {
+            try { api.executeCommand('displayName', data.name); } catch (err) { /* ignore */ }
+          }
+        });
+
+        api.addListener('toolbarButtonClicked', (e) => {
+          if (e && (e.key === 'hangup' || e.key === 'hangup-menu' || e.key === 'end-meeting')) {
+            if (moderator) setAskEnd(true);
+            else closeRoom();
+          }
+        });
+
+        api.addListener('readyToClose', () => closeRoom());
+        api.addListener('participantKickedOut', (e) => {
+          if (e && e.kicked && e.kicked.local) closeRoom('تم إخراجك من المقرئة.');
+        });
+
+        loadingTimer = setTimeout(() => setLoading(false), 8000);
+
+        // لو أنهى المسؤول المقرئة يخرج الجميع تلقائياً
+        statusTimer = setInterval(async () => {
+          try {
+            const st = await muqriaStatus(data.muqriaId);
+            if (!st.active) closeRoom('انتهت المقرئة.');
+          } catch (e) { /* خطأ مؤقت في الشبكة: نتجاهله */ }
+        }, STATUS_POLL_MS);
+      } catch (e) {
+        if (!disposed) {
+          setError(e.message || 'تعذر فتح الغرفة');
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      disposed = true;
+      if (statusTimer) clearInterval(statusTimer);
+      if (loadingTimer) clearTimeout(loadingTimer);
+      shutdown();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
+  const handleEndForAll = async () => {
+    closingRef.current = true;
+    try {
+      await muqriaEnd(data.muqriaId);
+      toast.success('تم إنهاء المقرئة.');
+    } catch (e) {
+      toast.error('تعذر إنهاء المقرئة: ' + (e.message || ''));
+    }
+    if (onCloseRef.current) onCloseRef.current();
+  };
+
+  const handleLeaveOnly = () => {
+    closingRef.current = true;
+    if (onCloseRef.current) onCloseRef.current();
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] bg-gray-950" style={{ height: '100dvh' }} dir="rtl">
+      {loading && !error && !askEnd && (
+        <div className="absolute inset-0 flex items-center justify-center text-gray-300 text-lg">
+          جاري الدخول إلى المقرئة...
+        </div>
+      )}
+      {error && (
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 p-6 text-center">
+          <p className="text-red-500 text-lg max-w-md leading-8">{error}</p>
+          <button
+            type="button"
+            onClick={() => onCloseRef.current && onCloseRef.current()}
+            className="bg-slate-700 hover:bg-slate-800 text-white px-8 py-3 rounded-xl font-bold"
+          >
+            إغلاق
+          </button>
+        </div>
+      )}
+      <div ref={containerRef} className="absolute inset-0" />
+
+      {askEnd && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 p-4">
+          <div className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-2xl p-6 w-full max-w-sm space-y-4 text-center">
+            <h3 className="text-lg font-bold">مغادرة المقرئة</h3>
+            <p className="text-sm text-slate-600 dark:text-gray-300 leading-7">
+              هل تريد المغادرة فقط (تبقى المقرئة مفتوحة ويمكنك العودة)، أم إنهاءها للجميع؟
+            </p>
+            <div className="flex flex-col gap-2">
+              <button type="button" onClick={handleLeaveOnly} className="bg-slate-600 hover:bg-slate-700 text-white py-3 rounded-xl font-bold">
+                مغادرة فقط
+              </button>
+              <button type="button" onClick={handleEndForAll} className="bg-red-600 hover:bg-red-700 text-white py-3 rounded-xl font-bold">
+                إنهاء المقرئة للجميع
+              </button>
+              <button type="button" onClick={() => setAskEnd(false)} className="text-slate-500 dark:text-gray-400 py-2 text-sm">
+                رجوع
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>,
+    document.body
+  );
+};
+
+export default MuqriaRoom;

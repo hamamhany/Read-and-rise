@@ -29,7 +29,8 @@ import {
 import { createMessageRequest } from '../../services/messageRequests';
 import { purgeClassesWithoutSection } from '../../services/classes';
 import { getExamsByTeacher } from '../../services/exams';
-import { sendNotificationToStudents } from '../../utils/notifications';
+import { sendNotificationToStudents, describeLessonTime } from '../../utils/notifications';
+import MuqriaBox from '../common/MuqriaBox';
 import {
   MESSAGE_REQUEST_TYPES,
   ANNOUNCEMENT_AUDIENCE, ANNOUNCEMENT_AUDIENCE_LABELS
@@ -336,6 +337,20 @@ const TeacherPanel = ({ user, onLogout }) => {
       });
       // يحدّث "الحصة القادمة" العامة إن كان موعدي أقرب (بدون انتظار)
       syncGlobalNextLesson(user.id, timesWithId);
+
+      // إشعار طلاب كل شعبة بالمواعيد الجديدة (جرس + هاتف)
+      const byClass = {};
+      addedTimes.forEach((t) => { if (t.classId) (byClass[t.classId] = byClass[t.classId] || []).push(t); });
+      Object.keys(byClass).forEach((cid) => {
+        const cls = classes.find((c) => c.id === cid);
+        const list = byClass[cid].map(describeLessonTime).filter(Boolean).join('، ');
+        if (!list) return;
+        sendNotificationToStudents(
+          [cid], 'تحديد موعد حصة',
+          `تم تحديد موعد حصة جديد${cls?.name ? ` لشعبة ${cls.name}` : ''}: ${list}.`,
+          'lesson_scheduled'
+        );
+      });
     } catch (err) { toast.error('فشل التحديث: ' + err.message); }
   };
 
@@ -767,6 +782,9 @@ const TeacherPanel = ({ user, onLogout }) => {
         </div>
 
         {errorMsg && <p className="text-red-700 dark:text-red-400 text-sm bg-red-500/10 p-3 rounded-xl border border-red-300 dark:border-red-500/20">{errorMsg}</p>}
+
+        {/* خانة المقرئة: تظهر فقط إذا وُكّلت إليك مقرئة فعلاً */}
+        <MuqriaBox />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="flex flex-col gap-4">

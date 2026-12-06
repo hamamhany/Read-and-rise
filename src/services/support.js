@@ -14,6 +14,7 @@ import {
   DELETE_REQUEST_STATUS,
   SUPPORT_REPORT_REASONS
 } from '../constants';
+import { notifyEvent } from '../utils/sendPush';
 
 const AI_MAX_END_REQUESTS = 2;
 const AI_END_COOLDOWN_MS = 5 * 60 * 1000;
@@ -81,6 +82,7 @@ export const createSupportTicket = async (data) => {
   };
 
   const ref = await addDoc(collection(db, SUPPORT_TICKETS_COLLECTION), ticket);
+  notifyEvent('support-created', { ticketId: ref.id });
   return ref.id;
 };
 
@@ -261,6 +263,8 @@ export const claimTicket = async (ticketId, supervisorId, supervisorName, manage
       transaction.update(supRef, { activeTicketCount: currentActive + 1 });
     }
   });
+  // إشعار صاحب التذكرة بأن أحداً استلمها
+  notifyEvent('support-claimed', { ticketId });
 };
 
 export const sendTicketMessage = async (ticketId, sender, text) => {
@@ -307,6 +311,8 @@ export const sendTicketMessage = async (ticketId, sender, text) => {
   }
 
   await updateDoc(ticketRef, updates);
+  // إشعار الطرف الآخر برسالة جديدة (السيرفر يحدّ التكرار)
+  notifyEvent('support-message', { ticketId });
 };
 
 export const markTicketAsRead = async (ticketId, role) => {

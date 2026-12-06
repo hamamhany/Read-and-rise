@@ -1,8 +1,11 @@
 import { db } from '../firebase';
 import { collection, doc, setDoc, getDocs, query, where, serverTimestamp } from 'firebase/firestore';
-import { sendPush } from './sendPush';
+import { sendPush, sendPushReliable } from './sendPush';
 
 export const sendNotificationToStudents = async (classIds, title, body, type, relatedId = null) => {
+  if (!classIds || classIds.length === 0) return;
+  // السيرفر يحفظ الجرس ويرسل الهاتف على دفعات (الأسلم للعدد الكبير). إن فشل نرجع للطريقة القديمة.
+  if (await sendPushReliable({ classIds }, { title, body, type, relatedId, inApp: true })) return;
   if (!classIds || classIds.length === 0) return;
   try {
     // ✅ نجلب طلاب هذه الشعب فقط (بدل قراءة كل الطلاب)
@@ -33,6 +36,7 @@ export const sendNotificationToStudents = async (classIds, title, body, type, re
 };
 
 export const sendNotificationToAllStudents = async (title, body, type, relatedId = null) => {
+  if (await sendPushReliable({ audience: 'students' }, { title, body, type, relatedId, inApp: true })) return;
   try {
     const q = query(collection(db, 'profiles'), where('role', '==', 'student'));
     const snapshot = await getDocs(q);
@@ -52,6 +56,8 @@ export const sendNotificationToAllStudents = async (title, body, type, relatedId
 };
 
 export const sendNotificationToTeacher = async (teacherId, title, body, type, relatedId = null) => {
+  if (!teacherId) return;
+  if (await sendPushReliable({ userIds: [teacherId] }, { title, body, type, relatedId, inApp: true })) return;
   if (!teacherId) return;
   try {
     const notification = {
@@ -81,6 +87,9 @@ export const sendExamCorrectionNotification = async (studentId, examTitle, newSc
     } else {
       body = `تم تحديث تصحيح اختبار "${examTitle}".\nعلامتك: ${newScore} من ${totalPoints}.`;
     }
+
+    // السيرفر يحفظ الجرس ويرسل الهاتف؛ إن فشل نرجع للطريقة القديمة
+    if (await sendPushReliable({ userIds: [studentId] }, { title: ' تم تصحيح اختبارك', body, type: 'exam_correction', inApp: true })) return;
 
     const notification = {
       title: ' تم تصحيح اختبارك',
@@ -137,6 +146,7 @@ export const getSystemManagerIds = async () => {
 
 /** إرسال إشعار لجميع المعلمين */
 export const sendNotificationToAllTeachers = async (title, body, type, relatedId = null) => {
+  if (await sendPushReliable({ audience: 'teachers' }, { title, body, type, relatedId, inApp: true })) return;
   try {
     const q = query(collection(db, 'profiles'), where('role', '==', 'teacher'));
     const snapshot = await getDocs(q);
@@ -154,6 +164,7 @@ export const sendNotificationToAllTeachers = async (title, body, type, relatedId
 
 /** إرسال إشعار لجميع المشرفين */
 export const sendNotificationToAllSupervisors = async (title, body, type, relatedId = null) => {
+  if (await sendPushReliable({ audience: 'supervisors' }, { title, body, type, relatedId, inApp: true })) return;
   try {
     const q = query(collection(db, 'profiles'), where('role', '==', 'supervisor'));
     const snapshot = await getDocs(q);
@@ -171,6 +182,7 @@ export const sendNotificationToAllSupervisors = async (title, body, type, relate
 
 /** ✅ إرسال إشعار لكل مستخدمي النظام (طلاب + معلمين + مشرفين + مديرين) */
 export const sendNotificationToAllUsers = async (title, body, type, relatedId = null) => {
+  if (await sendPushReliable({ audience: 'all' }, { title, body, type, relatedId, inApp: true })) return;
   try {
     const roles = ['student', 'teacher', 'supervisor', 'system_manager'];
     const q = query(collection(db, 'profiles'), where('role', 'in', roles));
@@ -203,4 +215,34 @@ export const notifySystemManagers = async (title, body, type, relatedId = null) 
     console.error('notifySystemManagers failed:', err);
     return 0;
   }
+};
+
+
+// =========================================================
+// وصف موعد الحصة بالعربية (لإشعار "تحديد موعد حصة")
+// =========================================================
+const DAY_AR = {
+  Sunday: 'الأحد', Monday: 'الإثنين', Tuesday: 'الثلاثاء', Wednesday: 'الأربعاء',
+  Thursday: 'الخميس', Friday: 'الجمعة', Saturday: 'السبت'
+};
+
+const timeAr = (t) => {
+  if (!t) return '';
+  const h = Number(t.hours) || 0;
+  const m = Number(t.minutes) || 0;
+  const suffix = h >= 12 ? 'م' : 'ص';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+};
+
+export const describeLessonTime = (lt) => {
+  if (!lt) return '';
+  const at = timeAr(lt.time);
+  if (lt.type === 'once') {
+    const d = new Date(lt.date);
+    const dateStr = isNaN(d.getTime()) ? '' : d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    return `${dateStr} الساعة ${at}`.trim();
+  }
+  if (lt.type === 'monthly') return `يوم ${lt.monthDay} من كل شهر الساعة ${at}`;
+  return `كل يوم ${DAY_AR[lt.day] || lt.day || ''} الساعة ${at}`;
 };

@@ -1,12 +1,22 @@
 // api/push.js
 // ============================================================
-//  نقطة إرسال الإشعارات للهواتف — يستدعيها المعلم/المشرف/المدير من الموقع.
-//  الطلاب لا يستطيعون الإرسال (حماية من السبام).
-//  POST { target: {...}, title, body, type?, url? }  +  Authorization: Bearer <idToken>
+//  مركز الإشعارات (دالة سيرفر واحدة لكل شيء حتى لا نزيد عدد دوال Vercel):
+//
+//  1) POST { target, title, body, type?, url?, inApp?, relatedId? }
+//        المعلم/المشرف/المدير يرسل إشعاراً (مثل السابق) — الآن على دفعات.
+//  2) POST { event: "...", ... }
+//        أحداث يتحقق منها السيرفر بنفسه (تعمل حتى لو كان المرسِل طالباً):
+//        exam-created | exam-submitted | support-created | support-claimed | support-message
+//  3) GET/POST ?tick=1  (مع x-cron-secret أو Authorization: Bearer CRON_SECRET)
+//        المجدوِل: يكمل الطوابير الكبيرة + تذكيرات المقرئات + تنظيف.
 // ============================================================
 import admin from 'firebase-admin';
-import { sendPush } from '../lib/push.js';
-import { applyCors, sendError, httpError } from '../lib/security.js';
+import {
+  dispatchNotification, processQueue, cleanQueue, claimOnce
+} from '../lib/push.js';
+import {
+  applyCors, sendError, httpError, getCaller, isCronAuthorized, rateLimit, cleanDisplayText, isSafeDocId
+} from '../lib/security.js';
 
 if (!admin.apps.length) {
   try {
@@ -20,44 +30,247 @@ if (!admin.apps.length) {
 }
 
 const ALLOWED_ROLES = ['teacher', 'supervisor', 'system_manager'];
-const MAX_CALLS_PER_HOUR = 60;
+const MAX_LEGACY_CALLS_PER_HOUR = 400;
+const MAX_EVENT_CALLS_PER_HOUR = 800;
+const MUQRIA_REMIND_BEFORE_MS = 10 * 60 * 1000;
+const MUQRIA_MAX_MS = 8 * 60 * 60 * 1000;
+const TZ = 'Asia/Amman';
 
+const fmtDateTime = (ms) => {
+  try {
+    return new Intl.DateTimeFormat('ar-EG', { timeZone: TZ, dateStyle: 'full', timeStyle: 'short' }).format(new Date(ms));
+  } catch (e) {
+    return new Date(ms).toISOString();
+  }
+};
+
+const short = (s, n = 80) => cleanDisplayText(s, n);
+
+/* ====================== المجدوِل ====================== */
+async function runTick(db) {
+  const out = { queue: null, muqria: { reminded: 0, started: 0, ended: 0 }, cleaned: 0 };
+
+  // 1) إكمال الطوابير الكبيرة
+  try { out.queue = await processQueue(db, 5000); } catch (e) { console.warn('processQueue failed:', e.message); }
+
+  // 2) المقرئات: تذكير قبل 10 دقائق + إشعار البدء + إنهاء المنتهية
+  try {
+    const snap = await db.collection('muqriat').where('status', '==', 'active').limit(100).get();
+    const now = Date.now();
+    for (const d of snap.docs) {
+      const m = d.data();
+      const startAt = m.startAtMs || 0;
+
+      if (now > startAt + MUQRIA_MAX_MS) {
+        await d.ref.update({ status: 'ended', endedAtMs: now });
+        out.muqria.ended++;
+        continue;
+      }
+
+      if (now >= startAt) {
+        if (await claimOnce(db, d.ref, 'startSentMs')) {
+          await dispatchNotification(db, { userIds: [m.responsibleId] }, {
+            title: 'حان موعد المقرئة',
+            body: `بدأت الآن مقرئة "${m.name}". ادخل الغرفة من لوحتك.`,
+            type: 'muqria_started', tag: `muqria-start-${d.id}`, relatedId: d.id
+          }, { inApp: true, budgetMs: 2500 });
+          out.muqria.started++;
+        }
+        continue;
+      }
+
+      if (startAt - now <= MUQRIA_REMIND_BEFORE_MS) {
+        if (await claimOnce(db, d.ref, 'remindSentMs')) {
+          const mins = Math.max(1, Math.round((startAt - now) / 60000));
+          await dispatchNotification(db, { userIds: [m.responsibleId] }, {
+            title: 'تذكير بمقرئة قادمة',
+            body: `تبدأ مقرئة "${m.name}" بعد ${mins} دقيقة تقريباً.`,
+            type: 'muqria_reminder', tag: `muqria-remind-${d.id}`, relatedId: d.id
+          }, { inApp: true, budgetMs: 2500 });
+          out.muqria.reminded++;
+        }
+      }
+    }
+  } catch (e) { console.warn('muqria tick failed:', e.message); }
+
+  // 3) تنظيف
+  try { out.cleaned = await cleanQueue(db); } catch (e) { /* ignore */ }
+  return out;
+}
+
+/* ====================== الأحداث ====================== */
+const getDocOrFail = async (db, col, id) => {
+  if (!isSafeDocId(id)) throw httpError(400, 'bad-request', 'معرّف غير صالح');
+  const s = await db.collection(col).doc(id).get();
+  if (!s.exists) throw httpError(404, 'not-found', 'غير موجود');
+  return s;
+};
+
+async function eventExamCreated(db, me, body) {
+  const examSnap = await getDocOrFail(db, 'exams', body.examId);
+  const exam = examSnap.data();
+  const isOwner = exam.teacherId === me.id || exam.teacherId === me.uid;
+  if (!isOwner && !['system_manager', 'supervisor'].includes(me.role)) throw httpError(403, 'forbidden', 'غير مصرح');
+  if (!Array.isArray(exam.classIds) || exam.classIds.length === 0) return { ok: true, skipped: true };
+  if (!(await claimOnce(db, examSnap.ref, 'pushCreatedMs'))) return { ok: true, duplicate: true };
+
+  let when = '';
+  if (exam.startTime) {
+    const t = new Date(exam.startTime).getTime();
+    if (!isNaN(t) && t > Date.now()) when = `\nيبدأ: ${fmtDateTime(t)}`;
+  }
+  const r = await dispatchNotification(db, { classIds: exam.classIds }, {
+    title: 'اختبار جديد',
+    body: `تمت إضافة اختبار "${short(exam.title, 80)}" لشعبتك.${when}`,
+    type: 'exam_created', relatedId: examSnap.id, tag: `exam-created-${examSnap.id}`
+  }, { inApp: true });
+  return { ok: true, ...r };
+}
+
+async function eventExamSubmitted(db, me, body) {
+  const resSnap = await getDocOrFail(db, 'examResults', body.resultId);
+  const result = resSnap.data();
+  if (me.role !== 'student' || (result.studentId !== me.id && result.studentId !== me.uid)) {
+    throw httpError(403, 'forbidden', 'غير مصرح');
+  }
+  if (!(await claimOnce(db, resSnap.ref, 'pushSubmitMs'))) return { ok: true, duplicate: true };
+  const examSnap = await getDocOrFail(db, 'exams', result.examId);
+  const exam = examSnap.data();
+
+  // للمعلم صاحب الاختبار (الإشعار يُستبدل بنفس العلامة حتى لا يزدحم الهاتف)
+  if (exam.teacherId) {
+    await dispatchNotification(db, { userIds: [exam.teacherId] }, {
+      title: 'تقديم اختبار',
+      body: `قدّم الطالب ${short(result.studentName, 40)} اختبار "${short(exam.title, 80)}".`,
+      type: 'exam_submitted', relatedId: examSnap.id, tag: `exam-submit-${examSnap.id}`
+    }, { inApp: true, budgetMs: 3000 });
+  }
+
+  // للمدير: عند تراكم إجابات تحتاج تصحيحاً يدوياً (كل 5)
+  if ((exam.correctionMode || '') === 'manual' || result.correctionStatus === 'pending_correction') {
+    const pend = await db.collection('examResults')
+      .where('examId', '==', examSnap.id).where('correctionStatus', '==', 'pending_correction').get();
+    if (pend.size > 0 && pend.size % 5 === 0) {
+      await dispatchNotification(db, { audience: 'managers' }, {
+        title: 'إجابات بانتظار الاعتماد',
+        body: `${pend.size} طلاب أنهوا اختبار "${short(exam.title, 80)}" وتنتظر إجاباتهم المراجعة.`,
+        type: 'exam_manual_correction_alert', tag: `exam-manual-${examSnap.id}`
+      }, { inApp: false, budgetMs: 3000 });
+    }
+  }
+  return { ok: true };
+}
+
+async function eventSupportCreated(db, me, body) {
+  const tSnap = await getDocOrFail(db, 'supportTickets', body.ticketId);
+  const t = tSnap.data();
+  if (t.studentId !== me.id && t.studentId !== me.uid) throw httpError(403, 'forbidden', 'غير مصرح');
+  if (!(await claimOnce(db, tSnap.ref, 'pushCreatedMs'))) return { ok: true, duplicate: true };
+  const first = (t.messages && t.messages[0] && t.messages[0].text) || '';
+  await dispatchNotification(db, { audience: 'supervisors' }, {
+    title: 'تذكرة دعم فني جديدة',
+    body: `${short(t.studentName, 40)}: ${short(first, 90)}`,
+    type: 'support_new', tag: `support-new-${tSnap.id}`
+  }, { inApp: false });
+  return { ok: true };
+}
+
+async function eventSupportClaimed(db, me, body) {
+  const tSnap = await getDocOrFail(db, 'supportTickets', body.ticketId);
+  const t = tSnap.data();
+  const isAssignee = t.assignedSupervisorId === me.id;
+  if (!isAssignee && me.role !== 'system_manager') throw httpError(403, 'forbidden', 'غير مصرح');
+  if (!(await claimOnce(db, tSnap.ref, 'pushClaimedMs'))) return { ok: true, duplicate: true };
+  if (t.studentId) {
+    await dispatchNotification(db, { userIds: [t.studentId] }, {
+      title: 'تم استلام تذكرتك',
+      body: `استلم ${short(t.assignedSupervisorName || 'أحد المشرفين', 40)} تذكرة الدعم الفني الخاصة بك وسيرد عليك قريباً.`,
+      type: 'support_claimed', tag: `support-${tSnap.id}`, relatedId: tSnap.id
+    }, { inApp: true, budgetMs: 3000 });
+  }
+  return { ok: true };
+}
+
+async function eventSupportMessage(db, me, body) {
+  const tSnap = await getDocOrFail(db, 'supportTickets', body.ticketId);
+  const t = tSnap.data();
+  const msgs = Array.isArray(t.messages) ? t.messages : [];
+  const last = msgs[msgs.length - 1];
+  if (!last || last.senderId !== me.id) throw httpError(403, 'forbidden', 'غير مصرح');
+  if (Date.now() - new Date(last.createdAt).getTime() > 2 * 60 * 1000) return { ok: true, stale: true };
+
+  const fromStudent = me.id === t.studentId || t.studentId === me.uid;
+  const fromStaff = ['supervisor', 'system_manager'].includes(me.role);
+  let toId = null;
+  let title = '';
+  if (fromStaff && !fromStudent) { toId = t.studentId; title = 'رد جديد من الدعم الفني'; }
+  else if (fromStudent) { toId = t.assignedSupervisorId; title = 'رسالة جديدة من الطالب'; }
+  if (!toId) return { ok: true, skipped: true };
+
+  // رسالة واحدة كل 20 ثانية لكل تذكرة واتجاه (حتى لا نغرق الهاتف)
+  if (await rateLimit(db, `supmsg_${tSnap.id}_${fromStaff ? 's' : 'u'}`, 1, 20)) return { ok: true, throttled: true };
+
+  await dispatchNotification(db, { userIds: [toId] }, {
+    title,
+    body: short(last.text, 120),
+    type: 'support_message', tag: `support-${tSnap.id}`, relatedId: tSnap.id
+  }, { inApp: false, budgetMs: 3000 });
+  return { ok: true };
+}
+
+const EVENTS = {
+  'exam-created': eventExamCreated,
+  'exam-submitted': eventExamSubmitted,
+  'support-created': eventSupportCreated,
+  'support-claimed': eventSupportClaimed,
+  'support-message': eventSupportMessage
+};
+
+/* ====================== المعالج ====================== */
 export default async function handler(req, res) {
-  if (applyCors(req, res)) return;
+  if (applyCors(req, res, { methods: 'GET, POST, OPTIONS' })) return;
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  if (!admin.apps.length) return res.status(500).json({ error: 'الخادم غير مهيأ' });
 
   try {
-    const idToken = String(req.headers.authorization || '').replace('Bearer ', '').trim();
-    if (!idToken) return res.status(401).json({ error: 'غير مصرح' });
-    const decoded = await admin.auth().verifyIdToken(idToken);
-
+    if (!admin.apps.length) return res.status(500).json({ error: 'الخادم غير مهيأ' });
     const db = admin.firestore();
-    const q = await db.collection('profiles').where('uid', '==', decoded.uid).limit(1).get();
-    if (q.empty) return res.status(403).json({ error: 'غير مصرح' });
-    const me = q.docs[0].data();
-    if (!ALLOWED_ROLES.includes(me.role) || me.isFrozen) return res.status(403).json({ error: 'غير مصرح' });
+    const body = (req.body && typeof req.body === 'object') ? req.body : {};
 
-    // حد الطلبات لكل مستخدم بالساعة
-    const hourKey = Math.floor(Date.now() / 3600000);
-    const rl = db.collection('rateLimits').doc(`push_${decoded.uid}_${hourKey}`);
-    const limited = await db.runTransaction(async (tx) => {
-      const s = await tx.get(rl);
-      const n = s.exists ? (s.data().n || 0) : 0;
-      if (n >= MAX_CALLS_PER_HOUR) return true;
-      tx.set(rl, { n: n + 1, expireAt: new Date(Date.now() + 3 * 3600000) });
-      return false;
-    });
-    if (limited) return res.status(429).json({ error: 'تجاوزت الحد المسموح من الإشعارات بالساعة' });
+    // ---- المجدوِل ----
+    const isTick = (req.query && req.query.tick) || body.action === 'tick';
+    if (isTick) {
+      if (!isCronAuthorized(req)) return res.status(401).json({ error: 'غير مصرح' });
+      const out = await runTick(db);
+      return res.status(200).json({ ok: true, ...out });
+    }
 
-    const { target, title, body, type, url } = req.body || {};
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+    const { profileDoc, profile } = await getCaller(req, db);
+    const me = { id: profileDoc.id, uid: profile.uid, role: profile.role };
+
+    // ---- أحداث يتحقق منها السيرفر ----
+    if (body.event) {
+      const fn = EVENTS[body.event];
+      if (!fn) throw httpError(400, 'bad-event', 'حدث غير معروف');
+      if (await rateLimit(db, `pushev_${me.id}`, MAX_EVENT_CALLS_PER_HOUR, 3600)) {
+        return res.status(429).json({ error: 'طلبات كثيرة' });
+      }
+      const result = await fn(db, me, body);
+      return res.status(200).json(result);
+    }
+
+    // ---- الإرسال العام (معلم/مشرف/مدير) ----
+    if (!ALLOWED_ROLES.includes(me.role)) throw httpError(403, 'forbidden', 'غير مصرح');
+    if (await rateLimit(db, `push_${me.id}`, MAX_LEGACY_CALLS_PER_HOUR, 3600)) {
+      return res.status(429).json({ error: 'تجاوزت الحد المسموح من الإشعارات بالساعة' });
+    }
+
+    const { target, title, body: text, type, url, inApp, relatedId } = body;
     if (!target || typeof target !== 'object' || Array.isArray(target)) {
       return res.status(400).json({ error: 'target مطلوب' });
     }
-    if (!title && !body) return res.status(400).json({ error: 'العنوان أو النص مطلوب' });
-
-    // الإرسال لكل المستخدمين مسموح للمشرف ومدير النظام فقط
+    if (!title && !text) return res.status(400).json({ error: 'العنوان أو النص مطلوب' });
     if (target.audience === 'all' && !['supervisor', 'system_manager'].includes(me.role)) {
       throw httpError(403, 'forbidden', 'غير مصرح');
     }
@@ -70,12 +283,13 @@ export default async function handler(req, res) {
     };
     const safeType = typeof type === 'string' && /^[a-z0-9_-]{1,40}$/i.test(type) ? type : 'general';
 
-    const result = await sendPush(db, safeTarget, {
+    const result = await dispatchNotification(db, safeTarget, {
       title: String(title ?? ''),
-      body: String(body ?? ''),
+      body: String(text ?? ''),
       type: safeType,
-      url: typeof url === 'string' ? url : '/'
-    });
+      url: typeof url === 'string' ? url : '/',
+      relatedId: typeof relatedId === 'string' ? relatedId : null
+    }, { inApp: inApp === true });
     return res.status(200).json({ ok: true, ...result });
   } catch (err) {
     return sendError(res, err, 'تعذر إرسال الإشعار.');

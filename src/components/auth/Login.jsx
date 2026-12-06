@@ -30,6 +30,7 @@ import { createPasswordResetRequest } from '../../services/passwordReset';
 import { callGuestApi } from '../../services/liveSessions';
 import { TEACHER_PHONE } from '../../constants';
 import GuestRoom from '../common/GuestRoom';
+import MuqriaJoinModal from './MuqriaJoinModal';
 import './login.css';
 
 /* =========================================================
@@ -345,6 +346,7 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
 
   // حالة الضيف
   const [showGuestModal, setShowGuestModal] = useState(false);
+  const [showMuqriaModal, setShowMuqriaModal] = useState(false);
   const [guestCode, setGuestCode] = useState('');
   const [guestName, setGuestName] = useState('');
   const [guestLoading, setGuestLoading] = useState(false);
@@ -848,6 +850,15 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
               <Ico><LuVideo /></Ico>
               <span>الدخول إلى حصة كضيف</span>
             </button>
+
+            <button
+              type="button"
+              className="lg-btn lg-btn-ghost"
+              onClick={() => setShowMuqriaModal(true)}
+            >
+              <Ico><LuVideo /></Ico>
+              <span>الدخول إلى مقرئة برمز</span>
+            </button>
           </div>
 
           <footer className="lg-foot lg-in" style={{ '--i': 6 }}>
@@ -986,6 +997,9 @@ const Login = ({ onLogin, onFrozen, onCompleteProfile }) => {
           </div>
         </div>
       )}
+
+      {/* الدخول إلى مقرئة برمز من 8 أرقام */}
+      {showMuqriaModal && <MuqriaJoinModal onClose={() => setShowMuqriaModal(false)} />}
 
       {/* نافذة الدخول كضيف */}
       {showGuestModal && guestPhase !== 'approved' && (

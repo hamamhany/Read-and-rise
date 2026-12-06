@@ -7,6 +7,7 @@ import {
   MAX_EXAM_ATTEMPTS, EXAM_CORRECTION_MODE, EXAM_RESULT_STATUS
 } from '../constants';
 import { sendExamManualCorrectionAlertToManager } from '../utils/notifications';
+import { notifyEvent } from '../utils/sendPush';
 
 export { MAX_EXAM_ATTEMPTS };
 
@@ -41,6 +42,8 @@ export const createExam = async (examData) => {
   };
 
   const ref = await addDoc(collection(db, 'exams'), sanitized);
+  // إشعار الطلاب بالاختبار الجديد (جرس + هاتف) — لا ينتظره المعلم
+  notifyEvent('exam-created', { examId: ref.id });
   return ref.id;
 };
 
@@ -166,6 +169,8 @@ export const submitExamResult = async (resultData, exam) => {
   };
 
   const ref = await addDoc(collection(db, 'examResults'), cleanedResult);
+  // إشعار المعلم (والمدير عند تراكم التصحيح اليدوي) بتقديم الطالب
+  notifyEvent('exam-submitted', { resultId: ref.id });
 
   if (!isAuto) {
     const pendingSnap = await getDocs(query(collection(db, 'examResults'), where('examId', '==', resultData.examId), where('correctionStatus', '==', EXAM_RESULT_STATUS.PENDING_CORRECTION)));

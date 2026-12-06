@@ -122,3 +122,13 @@ export function subscribeToLiveSession(classId, callback) {
     (err) => console.warn('liveSession listener error:', err)
   );
 }
+
+// ======================= المقرئات =======================
+export const muqriaLookup = (query) => callLiveApi('muqria-lookup', { query });
+export const muqriaCreate = (payload) => callLiveApi('muqria-create', payload);
+export const muqriaMine = () => callLiveApi('muqria-mine');
+export const muqriaJoin = (muqriaId) => callLiveApi('muqria-join', { muqriaId });
+export const muqriaEnd = (muqriaId) => callLiveApi('muqria-end', { muqriaId });
+// بدون تسجيل دخول (المشارك يدخل برمز من 8 أرقام + اسمه)
+export const muqriaGuestJoin = (code, name) => callGuestApi('muqria-guest-join', { code, name });
+export const muqriaStatus = (muqriaId) => callGuestApi('muqria-status', { muqriaId });
