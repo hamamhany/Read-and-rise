@@ -17,6 +17,7 @@
 //   action = "muqria-create"     → المشرف ينشئ مقرئة
 //   action = "muqria-mine"       → مقرئاتي (كمسؤول) + ما أنشأته
 //   action = "muqria-join"       → المسؤول يدخل غرفته (مشرف للغرفة)
+//   action = "muqria-ping"       → نبضة المسؤول (يثبت حضوره في الغرفة)
 //   action = "muqria-end"        → إنهاء مقرئة
 //   action = "muqria-guest-join" → المشارك يدخل برمز من 8 أرقام + اسمه (بدون حساب)
 //   action = "muqria-status"     → المشارك يتابع هل المقرئة ما زالت قائمة
@@ -203,7 +204,7 @@ async function actionStart(db, req, body) {
         title: 'بدأت الحصة الآن',
         body: `بدأت حصة ${cls.name || 'شعبتك'} مع ${profile.name || profile.nickname || 'المعلم'}. ادخل الآن.`,
         type: 'class_started', tag: `class-start-${classId}`, relatedId: classId
-      }, { inApp: true, budgetMs: 3000 });
+      }, { inApp: false, budgetMs: 3000 });
     } catch (e) {
       console.warn('class start notification failed:', e.message);
     }
@@ -606,6 +607,9 @@ const MUQRIA_MAX_MS = 8 * 60 * 60 * 1000;            // أقصى مدة للمق
 const MUQRIA_MAX_DELAY_MIN = 60 * 24 * 30;           // أبعد موعد: 30 يوماً
 const MUQRIA_CREATOR_ROLES = ['supervisor', 'system_manager'];
 const MUQRIA_TZ = 'Asia/Amman';
+const MUQRIA_PRESENCE_MS = 90 * 1000;   // المسؤول يُعتبر حاضراً إذا أرسل نبضة خلال آخر 90 ثانية
+
+const muqriaResponsibleHere = (m, now = Date.now()) => (m.responsiblePingMs || 0) > now - MUQRIA_PRESENCE_MS;
 
 const fmtMuqriaTime = (ms) => {
   try {
@@ -734,7 +738,7 @@ async function actionMuqriaCreate(db, req, body) {
       title: 'تم تعيينك مسؤولاً عن مقرئة',
       body: `عيّنك ${data.createdByName} مسؤولاً عن مقرئة "${name}". تبدأ ${fmtMuqriaTime(startAtMs)}.\nرمز الدخول: ${code}`,
       type: 'muqria_assigned', tag: `muqria-assigned-${ref.id}`, relatedId: ref.id
-    }, { inApp: true, budgetMs: 3000 });
+    }, { inApp: false, budgetMs: 3000 });
   } catch (e) {
     console.warn('muqria assigned notification failed:', e.message);
   }
@@ -772,7 +776,7 @@ async function actionMuqriaJoin(db, req, body) {
   const avatar = getAvatarUrl(req, profile.role);
   const user = { id: profileDoc.id, name: displayNameOf(profile), moderator: true, affiliation: 'owner' };
   if (avatar) user.avatar = avatar;
-  await snap.ref.update({ responsibleJoinedMs: Date.now() });
+  await snap.ref.update({ responsibleJoinedMs: Date.now(), responsiblePingMs: Date.now() });
 
   return {
     ok: true,
@@ -788,6 +792,22 @@ async function actionMuqriaJoin(db, req, body) {
   };
 }
 
+
+// نبضة المسؤول: تثبت أنه داخل الغرفة (الطلاب لا يدخلون إلا بوجوده)
+async function actionMuqriaPing(db, req, body) {
+  const { profileDoc } = await getCaller(db, req);
+  const { muqriaId } = body;
+  if (!validClassId(muqriaId)) throw fail(400, 'bad-request', 'muqriaId مطلوب');
+  const ref = db.collection(MUQRIA_COLLECTION).doc(muqriaId);
+  const snap = await ref.get();
+  if (!snap.exists) return { ok: true, active: false };
+  const m = snap.data();
+  if (m.responsibleId !== profileDoc.id) throw fail(403, 'forbidden', 'غير مسموح');
+  if (!muqriaIsLive(m)) return { ok: true, active: false };
+  await ref.update({ responsiblePingMs: body.leaving ? 0 : Date.now() });
+  return { ok: true, active: true };
+}
+
 async function actionMuqriaEnd(db, req, body) {
   const { profileDoc, profile } = await getCaller(db, req);
   const { muqriaId } = body;
@@ -799,7 +819,7 @@ async function actionMuqriaEnd(db, req, body) {
   const allowed = m.responsibleId === profileDoc.id || m.createdById === profileDoc.id || profile.role === 'system_manager';
   if (!allowed) throw fail(403, 'forbidden', 'غير مسموح');
   if (m.status !== 'ended') {
-    await ref.update({ status: 'ended', endedAtMs: Date.now() });
+    await ref.update({ status: 'ended', endedAtMs: Date.now(), responsiblePingMs: 0 });
   }
   return { ok: true, ended: true };
 }
@@ -821,7 +841,7 @@ async function findLiveMuqriaByCode(db, req, rawCode) {
 }
 
 async function actionMuqriaGuestJoin(db, req, body) {
-  await limitGuest(db, req, 'mqjoin', 120, 600);
+  await limitGuest(db, req, 'mqjoin', 3000, 600);
   const rawName = cleanDisplayText(body.name, 50);
   if (!rawName || rawName.length < 2) throw fail(400, 'bad-request', 'اكتب اسمك (حرفان على الأقل).');
 
@@ -830,7 +850,12 @@ async function actionMuqriaGuestJoin(db, req, body) {
   const now = Date.now();
 
   if (now < m.startAtMs) {
-    return { ok: true, waiting: true, muqriaName: m.name, startAtMs: m.startAtMs, serverNowMs: now };
+    return { ok: true, waiting: true, reason: 'time', muqriaName: m.name, startAtMs: m.startAtMs, serverNowMs: now };
+  }
+
+  // حان الموعد لكن المسؤول لم يدخل الغرفة بعد → لا يدخل أحد قبله
+  if (!muqriaResponsibleHere(m, now)) {
+    return { ok: true, waiting: true, reason: 'responsible', muqriaName: m.name, startAtMs: m.startAtMs, serverNowMs: now };
   }
 
   const origin = getOrigin(req);
@@ -896,6 +921,7 @@ export default async function handler(req, res) {
       case 'muqria-create': result = await actionMuqriaCreate(db, req, body); break;
       case 'muqria-mine': result = await actionMuqriaMine(db, req); break;
       case 'muqria-join': result = await actionMuqriaJoin(db, req, body); break;
+      case 'muqria-ping': result = await actionMuqriaPing(db, req, body); break;
       case 'muqria-end': result = await actionMuqriaEnd(db, req, body); break;
       case 'muqria-guest-join': result = await actionMuqriaGuestJoin(db, req, body); break;
       case 'muqria-status': result = await actionMuqriaStatus(db, req, body); break;

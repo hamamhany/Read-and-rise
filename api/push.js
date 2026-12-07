@@ -73,7 +73,7 @@ async function runTick(db) {
             title: 'حان موعد المقرئة',
             body: `بدأت الآن مقرئة "${m.name}". ادخل الغرفة من لوحتك.`,
             type: 'muqria_started', tag: `muqria-start-${d.id}`, relatedId: d.id
-          }, { inApp: true, budgetMs: 2500 });
+          }, { inApp: false, budgetMs: 2500 });
           out.muqria.started++;
         }
         continue;
@@ -86,7 +86,7 @@ async function runTick(db) {
             title: 'تذكير بمقرئة قادمة',
             body: `تبدأ مقرئة "${m.name}" بعد ${mins} دقيقة تقريباً.`,
             type: 'muqria_reminder', tag: `muqria-remind-${d.id}`, relatedId: d.id
-          }, { inApp: true, budgetMs: 2500 });
+          }, { inApp: false, budgetMs: 2500 });
           out.muqria.reminded++;
         }
       }
@@ -123,7 +123,7 @@ async function eventExamCreated(db, me, body) {
     title: 'اختبار جديد',
     body: `تمت إضافة اختبار "${short(exam.title, 80)}" لشعبتك.${when}`,
     type: 'exam_created', relatedId: examSnap.id, tag: `exam-created-${examSnap.id}`
-  }, { inApp: true });
+  }, { inApp: false });
   return { ok: true, ...r };
 }
 
@@ -143,7 +143,7 @@ async function eventExamSubmitted(db, me, body) {
       title: 'تقديم اختبار',
       body: `قدّم الطالب ${short(result.studentName, 40)} اختبار "${short(exam.title, 80)}".`,
       type: 'exam_submitted', relatedId: examSnap.id, tag: `exam-submit-${examSnap.id}`
-    }, { inApp: true, budgetMs: 3000 });
+    }, { inApp: false, budgetMs: 3000 });
   }
 
   // للمدير: عند تراكم إجابات تحتاج تصحيحاً يدوياً (كل 5)
@@ -186,7 +186,7 @@ async function eventSupportClaimed(db, me, body) {
       title: 'تم استلام تذكرتك',
       body: `استلم ${short(t.assignedSupervisorName || 'أحد المشرفين', 40)} تذكرة الدعم الفني الخاصة بك وسيرد عليك قريباً.`,
       type: 'support_claimed', tag: `support-${tSnap.id}`, relatedId: tSnap.id
-    }, { inApp: true, budgetMs: 3000 });
+    }, { inApp: false, budgetMs: 3000 });
   }
   return { ok: true };
 }

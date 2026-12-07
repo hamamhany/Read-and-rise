@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ensurePushRegistration, showDeviceNotification } from '../../utils/pushNotifications';
 import toast from 'react-hot-toast';
 import {
   FaBell, FaSignOutAlt, FaBullhorn, FaPlus, FaEdit, FaTrashAlt,
@@ -356,6 +357,8 @@ const SupervisorPanel = ({ user, onLogout }) => {
     if (!messaging) return;
     try {
       const unsubscribe = onMessage(messaging, (payload) => {
+        // نعرضه كإشعار على الجهاز؛ وإن تعذّر نعرض الرسالة داخل الصفحة
+        if (showDeviceNotification(payload)) return;
         toast.custom(() => (
           <div className="bg-white dark:bg-gray-800 text-slate-900 dark:text-white p-4 rounded-xl border border-purple-300 dark:border-purple-500 shadow-xl max-w-sm mx-auto">
             <strong className="block text-lg">{payload.notification?.title || payload.data?.title}</strong>
@@ -521,6 +524,9 @@ const SupervisorPanel = ({ user, onLogout }) => {
   };
 
   const handleAnnouncementClick = (item) => { setSelectedAnnouncement(item); setShowDetailsModal(true); };
+
+  // تسجيل جهاز هذا المستخدم لاستقبال إشعارات الهاتف تلقائياً (بدون الحاجة للضغط على الجرس)
+  useEffect(() => ensurePushRegistration(user.id), [user.id]);
 
   const handleOpenNotifications = () => {
     setNotificationIdsAtOpen(notifications.map(n => n.id));

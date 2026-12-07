@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ensurePushRegistration, showDeviceNotification } from '../../utils/pushNotifications';
 import toast from 'react-hot-toast';
 import {
   FaPen, FaClock, FaClipboardList, FaUser, FaBell, FaSignOutAlt,
@@ -31,6 +32,7 @@ import { purgeClassesWithoutSection } from '../../services/classes';
 import { getExamsByTeacher } from '../../services/exams';
 import { sendNotificationToStudents, describeLessonTime } from '../../utils/notifications';
 import MuqriaBox from '../common/MuqriaBox';
+import { sendPush } from '../../utils/sendPush';
 import {
   MESSAGE_REQUEST_TYPES,
   ANNOUNCEMENT_AUDIENCE, ANNOUNCEMENT_AUDIENCE_LABELS
@@ -142,6 +144,8 @@ const TeacherPanel = ({ user, onLogout }) => {
     if (!messaging) return;
     try {
       const unsub = onMessage(messaging, (payload) => {
+        // نعرضه كإشعار على الجهاز؛ وإن تعذّر نعرض الرسالة داخل الصفحة
+        if (showDeviceNotification(payload)) return;
         toast.custom(() => (
           <div className="bg-white dark:bg-gray-800 text-slate-900 dark:text-white p-4 rounded-xl border border-purple-300 dark:border-purple-500 shadow-xl max-w-sm mx-auto">
             <strong className="block text-lg">{payload.notification?.title || payload.data?.title}</strong>
@@ -152,6 +156,9 @@ const TeacherPanel = ({ user, onLogout }) => {
       return () => unsub();
     } catch (err) { console.warn('onMessage setup failed:', err); }
   }, []);
+
+  // تسجيل جهاز هذا المستخدم لاستقبال إشعارات الهاتف تلقائياً (بدون الحاجة للضغط على الجرس)
+  useEffect(() => ensurePushRegistration(user.id), [user.id]);
 
   const handleOpenNotifications = () => {
     setNotificationIdsAtOpen(notifications.map(n => n.id));
@@ -345,10 +352,13 @@ const TeacherPanel = ({ user, onLogout }) => {
         const cls = classes.find((c) => c.id === cid);
         const list = byClass[cid].map(describeLessonTime).filter(Boolean).join('، ');
         if (!list) return;
-        sendNotificationToStudents(
-          [cid], 'تحديد موعد حصة',
-          `تم تحديد موعد حصة جديد${cls?.name ? ` لشعبة ${cls.name}` : ''}: ${list}.`,
-          'lesson_scheduled'
+        sendPush(
+          { classIds: [cid] },
+          {
+            title: 'تحديد موعد حصة',
+            body: `تم تحديد موعد حصة جديد${cls?.name ? ` لشعبة ${cls.name}` : ''}: ${list}.`,
+            type: 'lesson_scheduled'
+          }
         );
       });
     } catch (err) { toast.error('فشل التحديث: ' + err.message); }

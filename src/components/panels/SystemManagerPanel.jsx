@@ -17,7 +17,7 @@ import {
   getDoc, setDoc, getDocs
 } from 'firebase/firestore';
 import { auth } from '../../services/firebaseAuth';
-import { requestNotificationPermission, setupOnMessageListener } from '../../utils/pushNotifications';
+import { requestNotificationPermission, setupOnMessageListener, ensurePushRegistration, showDeviceNotification } from '../../utils/pushNotifications';
 import { messaging } from '../../firebase';
 import {
   MESSAGE_REQUEST_TYPE_LABELS, MESSAGE_REQUEST_STATUS, MESSAGE_REQUEST_TYPES,
@@ -343,6 +343,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
 
   useEffect(() => {
     const unsub = setupOnMessageListener((payload) => {
+      if (showDeviceNotification(payload)) return;
       toast.custom(() => (
         <div className="bg-white dark:bg-gray-800 text-slate-900 dark:text-white p-4 rounded-xl border border-amber-500 shadow-xl max-w-sm mx-auto">
           <strong className="block text-lg">{payload.notification?.title || payload.data?.title}</strong>
@@ -352,6 +353,9 @@ const SystemManagerPanel = ({ user, onLogout }) => {
     });
     return () => unsub();
   }, []);
+
+  // تسجيل جهاز هذا المستخدم لاستقبال إشعارات الهاتف تلقائياً (بدون الحاجة للضغط على الجرس)
+  useEffect(() => ensurePushRegistration(user.id), [user.id]);
 
   useEffect(() => {
     cleanupOldApprovedRequests().catch(err => console.warn('cleanup initial failed:', err));

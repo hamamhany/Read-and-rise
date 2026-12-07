@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { JITSI_DOMAIN } from '../../constants';
-import { muqriaStatus, muqriaEnd } from '../../services/liveSessions';
+import { muqriaStatus, muqriaEnd, muqriaPing } from '../../services/liveSessions';
 import { LuInfo } from 'react-icons/lu';
 
-const STATUS_POLL_MS = 20000;
+const STATUS_POLL_MS = 6000;     // الطالب يتحقق كل 6 ثوانٍ هل انتهت المقرئة
+const PING_MS = 25000;          // المسؤول يثبت حضوره كل 25 ثانية
 
 const TOOLBAR_BUTTONS = [
   'camera', 'chat', 'closedcaptions', 'desktop', 'filmstrip', 'fullscreen', 'hangup',
@@ -55,6 +56,7 @@ const MuqriaRoom = ({ data, onClose }) => {
     let disposed = false;
     let statusTimer = null;
     let loadingTimer = null;
+    let pingTimer = null;
 
     const shutdown = () => {
       if (apiRef.current) {
@@ -67,6 +69,7 @@ const MuqriaRoom = ({ data, onClose }) => {
       if (closingRef.current) return;
       closingRef.current = true;
       if (statusTimer) clearInterval(statusTimer);
+      if (pingTimer) clearInterval(pingTimer);
       shutdown();
       if (msg) toast(msg, { icon: <LuInfo />, duration: 5000 });
       if (onCloseRef.current) onCloseRef.current();
@@ -131,18 +134,37 @@ const MuqriaRoom = ({ data, onClose }) => {
         });
 
         api.addListener('toolbarButtonClicked', (e) => {
-          if (e && (e.key === 'hangup' || e.key === 'hangup-menu' || e.key === 'end-meeting')) {
+          if (!e) return;
+          if (e.key === 'end-meeting') {
+            // اختار المسؤول "إنهاء الاجتماع للجميع" من قائمة جيتسي
+            if (moderator) endForAllRef.current();
+            else closeRoom();
+          } else if (e.key === 'hangup' || e.key === 'hangup-menu') {
             if (moderator) setAskEnd(true);
             else closeRoom();
           }
         });
 
         api.addListener('readyToClose', () => closeRoom());
+        // خرج الطالب من الغرفة لأي سبب (إنهاء الاجتماع للجميع من المسؤول مثلاً)
+        api.addListener('videoConferenceLeft', () => closeRoom(moderator ? '' : 'انتهت المقرئة.'));
         api.addListener('participantKickedOut', (e) => {
           if (e && e.kicked && e.kicked.local) closeRoom('تم إخراجك من المقرئة.');
         });
 
         loadingTimer = setTimeout(() => setLoading(false), 8000);
+
+        // المسؤول: نبضة حضور (الطلاب لا يدخلون إلا بعد دخوله)
+        if (moderator) {
+          const beat = async () => {
+            try {
+              const r = await muqriaPing(data.muqriaId);
+              if (r && r.active === false) closeRoom('انتهت المقرئة.');
+            } catch (e) { /* ignore */ }
+          };
+          beat();
+          pingTimer = setInterval(beat, PING_MS);
+        }
 
         // لو أنهى المسؤول المقرئة يخرج الجميع تلقائياً
         statusTimer = setInterval(async () => {
@@ -162,6 +184,7 @@ const MuqriaRoom = ({ data, onClose }) => {
     return () => {
       disposed = true;
       if (statusTimer) clearInterval(statusTimer);
+      if (pingTimer) clearInterval(pingTimer);
       if (loadingTimer) clearTimeout(loadingTimer);
       shutdown();
     };
@@ -169,18 +192,27 @@ const MuqriaRoom = ({ data, onClose }) => {
   }, [data]);
 
   const handleEndForAll = async () => {
+    if (closingRef.current) return;
     closingRef.current = true;
+    setAskEnd(false);
     try {
+      // 1) نعطّل الدخول والبقاء (الطلاب يخرجون خلال ثوانٍ عبر المتابعة)
       await muqriaEnd(data.muqriaId);
-      toast.success('تم إنهاء المقرئة.');
     } catch (e) {
       toast.error('تعذر إنهاء المقرئة: ' + (e.message || ''));
     }
-    if (onCloseRef.current) onCloseRef.current();
+    // 2) نُخرج الجميع من الغرفة فوراً (أمر إنهاء الاجتماع للجميع في جيتسي)
+    try { if (apiRef.current) apiRef.current.executeCommand('endConference'); } catch (e) { /* ignore */ }
+    toast.success('تم إنهاء المقرئة للجميع.');
+    setTimeout(() => { if (onCloseRef.current) onCloseRef.current(); }, 700);
   };
+  const endForAllRef = useRef(handleEndForAll);
+  endForAllRef.current = handleEndForAll;
 
   const handleLeaveOnly = () => {
     closingRef.current = true;
+    // نُعلم السيرفر أنني غادرت (حتى لا يدخل طلاب جدد بدون وجودي)
+    muqriaPing(data.muqriaId, true).catch(() => {});
     if (onCloseRef.current) onCloseRef.current();
   };
 
