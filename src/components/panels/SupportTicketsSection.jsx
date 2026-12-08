@@ -22,8 +22,16 @@ const SupportTicketsSection = ({ user }) => {
   const [loadingAction, setLoadingAction] = useState(false);
 
   useEffect(() => {
-    const u1 = subscribeToUnassignedTickets(setUnassigned);
-    const u2 = subscribeToSupervisorTickets(user.id, setMine);
+    // أي خطأ في جلب التذاكر (فهرس ناقص، صلاحيات...) كان يخفي القسم بصمت — الآن يظهر للمشرف
+    let warned = false;
+    const onErr = (err) => {
+      console.error('support tickets listener failed:', err);
+      if (warned) return;
+      warned = true;
+      toast.error('تعذر تحميل تذاكر الدعم: ' + (err && err.message ? err.message : 'خطأ غير معروف'), { duration: 20000 });
+    };
+    const u1 = subscribeToUnassignedTickets(setUnassigned, onErr);
+    const u2 = subscribeToSupervisorTickets(user.id, setMine, onErr);
     return () => { u1(); u2(); };
   }, [user.id]);
 

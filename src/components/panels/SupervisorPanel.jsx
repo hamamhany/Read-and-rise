@@ -267,7 +267,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
       const snap = await getDoc(doc(db, 'profiles', user.id));
       if (snap.exists()) {
         const data = snap.data();
-        if (data.permissions) setPermissions(data.permissions);
+        if (data.permissions) setPermissions({ reports: true, resets: true, support: true, ...data.permissions });
         setClassVisibility(data.classVisibility || 'all');
       }
     };

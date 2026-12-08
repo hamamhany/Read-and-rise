@@ -135,7 +135,7 @@ export const subscribeToTicket = (ticketId, callback) => {
   });
 };
 
-export const subscribeToSupervisorTickets = (supervisorId, callback) => {
+export const subscribeToSupervisorTickets = (supervisorId, callback, onError) => {
   const q = query(
     collection(db, SUPPORT_TICKETS_COLLECTION),
     where('assignedSupervisorId', '==', supervisorId),
@@ -149,10 +149,13 @@ export const subscribeToSupervisorTickets = (supervisorId, callback) => {
   );
   return onSnapshot(q, (snap) => {
     callback(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+  }, (err) => {
+    console.error('support listener error:', err);
+    if (onError) onError(err);
   });
 };
 
-export const subscribeToUnassignedTickets = (callback) => {
+export const subscribeToUnassignedTickets = (callback, onError) => {
   const q = query(
     collection(db, SUPPORT_TICKETS_COLLECTION),
     where('status', 'in', [
@@ -165,6 +168,9 @@ export const subscribeToUnassignedTickets = (callback) => {
   );
   return onSnapshot(q, (snap) => {
     callback(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+  }, (err) => {
+    console.error('support listener error:', err);
+    if (onError) onError(err);
   });
 };
 
