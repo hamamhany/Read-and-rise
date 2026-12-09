@@ -614,14 +614,62 @@ export const studentConfirmSolved = async (ticketId) => {
 };
 
 export const studentConfirmNotSolved = async (ticketId) => {
-  await updateDoc(doc(db, SUPPORT_TICKETS_COLLECTION, ticketId), {
+  const ticketRef = doc(db, SUPPORT_TICKETS_COLLECTION, ticketId);
+  const snap = await getDoc(ticketRef);
+  const t = snap.exists() ? snap.data() : {};
+
+  const updates = {
     status: SUPPORT_TICKET_STATUS.IN_PROGRESS,
     studentSatisfied: false,
     endRequestedAt: null,
     endRequestExpiresAt: null,
     aiRequestedEnd: false,
+    unreadForSupervisor: true,
     updatedAt: serverTimestamp()
-  });
+  };
+
+  // لماذا لا نترك الحالة "قيد المعالجة" دائماً؟ لأنها لا تظهر إلا للمشرف المسؤول عنها،
+  // فإن كان من أنهاها هو المدير أو سند (بلا مشرف) أو مشرفاً محذوفاً لن يراها أحد.
+  // لذلك نعيدها إلى قائمة التذاكر المفتوحة حيث يستلمها صاحب الشأن.
+  let routedTo = 'assignee';
+  if (!t.assignedSupervisorId) {
+    updates.status = SUPPORT_TICKET_STATUS.OPEN;
+    updates.requiresManager = t.requiresManager === true;
+    routedTo = updates.requiresManager ? 'manager' : 'supervisors';
+  } else {
+    let assigneeRole = null;
+    try {
+      const p = await getDoc(doc(db, 'profiles', t.assignedSupervisorId));
+      assigneeRole = p.exists() ? p.data().role : null;
+    } catch (e) { /* نعتبره غير معروف */ }
+
+    if (assigneeRole === 'system_manager') {
+      // المدير هو من أنهاها → تعود لقائمة تذاكر المدير المفتوحة
+      Object.assign(updates, {
+        status: SUPPORT_TICKET_STATUS.OPEN,
+        requiresManager: true,
+        assignedSupervisorId: null,
+        assignedSupervisorName: null,
+        assignedAt: null
+      });
+      routedTo = 'manager';
+    } else if (assigneeRole !== 'supervisor') {
+      // المشرف المسؤول لم يعد موجوداً → تعود لقائمة المشرفين المفتوحة
+      Object.assign(updates, {
+        status: SUPPORT_TICKET_STATUS.OPEN,
+        requiresManager: false,
+        assignedSupervisorId: null,
+        assignedSupervisorName: null,
+        assignedAt: null
+      });
+      routedTo = 'supervisors';
+    }
+  }
+
+  await updateDoc(ticketRef, updates);
+  // إشعار الجهة المعنية بأن الطالب رفض الإنهاء
+  notifyEvent('support-not-solved', { ticketId });
+  return routedTo;
 };
 
 export const submitRating = async (ticketId, rating, ratingCategory, ratingReason) => {

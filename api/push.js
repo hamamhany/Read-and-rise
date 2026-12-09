@@ -289,7 +289,34 @@ async function eventSupportAiReply(db, me, body) {
   return { ok: true, ...r };
 }
 
+async function eventSupportNotSolved(db, me, body) {
+  const tSnap = await getDocOrFail(db, 'supportTickets', body.ticketId);
+  const t = tSnap.data();
+  if (t.studentId !== me.id && t.studentId !== me.uid) throw httpError(403, 'forbidden', 'غير مصرح');
+  if (await rateLimit(db, `supnotsolved_${tSnap.id}`, 1, 60)) return { ok: true, throttled: true };
+
+  // من يستلم الإشعار؟ المشرف المسؤول، أو المدير إن كانت تذكرة مدير، أو المشرفون أصحاب صلاحية الدعم
+  let target;
+  if (t.assignedSupervisorId) {
+    target = { userIds: [t.assignedSupervisorId] };
+  } else if (t.requiresManager === true) {
+    target = { audience: 'managers' };
+  } else {
+    const sup = await db.collection('profiles').where('role', '==', 'supervisor').get();
+    const ids = sup.docs.filter((d) => !(d.data().permissions && d.data().permissions.support === false)).map((d) => d.id);
+    if (ids.length === 0) return { ok: true, skipped: 'no-supervisors' };
+    target = { userIds: ids.slice(0, 500) };
+  }
+  await dispatchNotification(db, target, {
+    title: 'الطالب رفض إنهاء التذكرة',
+    body: `${short(t.studentName, 40)} لم تُحلّ مشكلته ويريد متابعة المحادثة.`,
+    type: 'support_not_solved', tag: `support-nosolve-${tSnap.id}`, relatedId: tSnap.id
+  }, { inApp: false, budgetMs: 3000 });
+  return { ok: true };
+}
+
 const EVENTS = {
+  'support-not-solved': eventSupportNotSolved,
   'support-ai-reply': eventSupportAiReply,
   'exam-delete': eventExamDelete,
   'exam-created': eventExamCreated,
