@@ -31,7 +31,6 @@ import EffectsLayer from './components/common/EffectsLayer';
 import { installToastConfetti } from './utils/confetti';
 
 // ===== إسكات رسائل لوحة التحكم (Console) في النسخة المنشورة =====
-// لإظهارها عند الحاجة (للمطوّر فقط): أضف ?debug=1 لرابط الموقع وتُحفظ في المتصفح، ولإيقافها ?debug=0
 if (typeof window !== 'undefined' && import.meta.env.PROD) {
   try {
     const dbg = new URLSearchParams(window.location.search).get('debug');
@@ -46,7 +45,6 @@ if (typeof window !== 'undefined' && import.meta.env.PROD) {
   } catch (e) { /* ignore */ }
 }
 
-// ---------- مزامنة سجل الدور مع السيرفر (جلسات الدخول القديمة) ----------
 const ensureRoleSync = async (firebaseUser) => {
   try {
     const key = `rr_role_sync_${firebaseUser.uid}`;
@@ -59,12 +57,10 @@ const ensureRoleSync = async (firebaseUser) => {
     });
     if (res.ok) sessionStorage.setItem(key, '1');
   } catch {
-    /* السيرفر غير متاح: نتابع (الدخول الجديد يسجّل الدور أيضاً) */
+    /* ignore */
   }
 };
 
-
-// كل رسالة نجاح تُطلق قصاصات ملونة خفيفة
 installToastConfetti(toast);
 
 const MainDashboard = ({ user, onLogout }) => {
@@ -84,7 +80,6 @@ const App = () => {
 
   useDynamicBackground();
 
-  // تهيئة الثيم من localStorage قبل أي شيء
   useEffect(() => {
     initTheme();
   }, []);
@@ -129,7 +124,6 @@ const App = () => {
       return;
     }
 
-    // يسجّل السيرفر دور المستخدم (مرة واحدة لكل جلسة) لتعمل قواعد قاعدة البيانات الجديدة
     await ensureRoleSync(firebaseUser);
 
     try {
@@ -258,9 +252,7 @@ const App = () => {
     return () => unsubscribe();
   }, []);
 
-  // محتوى الشاشة (نفس المنطق السابق دون تغيير)
   const renderContent = () => {
-    // صفحة التسجيل العامة: مستقلة تماماً عن تسجيل الدخول
     if (isPublicRegister) return <RegisterPage />;
 
     if (loading) {
@@ -304,41 +296,44 @@ const App = () => {
     }
 
     return (
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <>
-              <MainDashboard user={user} onLogout={handleLogout} />
-              <SupportButton user={user} />
-            </>
-          }
-        />
-        <Route path="/support" element={<SupportPage user={user} />} />
-        <Route
-          path="/exams/new"
-          element={user.role === 'teacher' ? <ExamCreatePage user={user} /> : <Navigate to="/" replace />}
-        />
-        <Route
-          path="/exams/:examId/edit"
-          element={user.role === 'teacher' ? <ExamEditPage user={user} /> : <Navigate to="/" replace />}
-        />
-        <Route
-          path="/exams/:examId/take"
-          element={user.role === 'student' ? <ExamTakePage user={user} /> : <Navigate to="/" replace />}
-        />
-        <Route
-          path="/exams/:examId/results"
-          element={user.role === 'teacher' ? <ExamResultsPage user={user} /> : <Navigate to="/" replace />}
-        />
-        <Route path="/exams/:examId/answers/:resultId" element={<ExamAnswersPage user={user} />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <div className="rr-page-shell">
+        <div className="rr-page-content">
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <>
+                  <MainDashboard user={user} onLogout={handleLogout} />
+                  <SupportButton user={user} />
+                </>
+              }
+            />
+            <Route path="/support" element={<SupportPage user={user} />} />
+            <Route
+              path="/exams/new"
+              element={user.role === 'teacher' ? <ExamCreatePage user={user} /> : <Navigate to="/" replace />}
+            />
+            <Route
+              path="/exams/:examId/edit"
+              element={user.role === 'teacher' ? <ExamEditPage user={user} /> : <Navigate to="/" replace />}
+            />
+            <Route
+              path="/exams/:examId/take"
+              element={user.role === 'student' ? <ExamTakePage user={user} /> : <Navigate to="/" replace />}
+            />
+            <Route
+              path="/exams/:examId/results"
+              element={user.role === 'teacher' ? <ExamResultsPage user={user} /> : <Navigate to="/" replace />}
+            />
+            <Route path="/exams/:examId/answers/:resultId" element={<ExamAnswersPage user={user} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
+        <Footer />
+      </div>
     );
   };
 
-  // زر الثيم يظهر دائماً (حتى قبل تسجيل الدخول)
-  // مفتاح الشاشة: يعيد تشغيل حركة الدخول عند الانتقال بين (تحميل / دخول / لوحة / صفحة)
   const screenKey = isPublicRegister
     ? 'register'
     : loading
@@ -356,11 +351,8 @@ const App = () => {
       <EffectsLayer />
       <ThemeToggle />
       <PerfModeSwitch />
-      <div className="rr-page-shell">
-        <div key={screenKey} className="fx-page rr-page-content">
-          {renderContent()}
-        </div>
-        <Footer />
+      <div key={screenKey} className="fx-page">
+        {renderContent()}
       </div>
     </>
   );
