@@ -18,7 +18,6 @@ import SystemManagerPanel from './components/panels/SystemManagerPanel';
 import SupportButton from './components/common/SupportButton';
 import SupportPage from './pages/SupportPage';
 import RegisterPage from './pages/RegisterPage';
-import Footer from './components/common/Footer';
 import {
   ExamCreatePage, ExamEditPage, ExamTakePage, ExamResultsPage, ExamAnswersPage
 } from './pages/ExamPages';
@@ -356,11 +355,8 @@ const App = () => {
       <EffectsLayer />
       <ThemeToggle />
       <PerfModeSwitch />
-      <div className="rr-page-shell">
-        <div key={screenKey} className="fx-page rr-page-content">
-          {renderContent()}
-        </div>
-        <Footer />
+      <div key={screenKey} className="fx-page">
+        {renderContent()}
       </div>
     </>
   );

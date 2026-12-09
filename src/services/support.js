@@ -628,9 +628,8 @@ export const studentConfirmNotSolved = async (ticketId) => {
     updatedAt: serverTimestamp()
   };
 
-  // لماذا لا نترك الحالة "قيد المعالجة" دائماً؟ لأنها لا تظهر إلا للمشرف المسؤول عنها،
-  // فإن كان من أنهاها هو المدير أو سند (بلا مشرف) أو مشرفاً محذوفاً لن يراها أحد.
-  // لذلك نعيدها إلى قائمة التذاكر المفتوحة حيث يستلمها صاحب الشأن.
+  // "قيد المعالجة" لا تظهر إلا لمن هي مسندة إليه (مشرف أو مدير). فإن لم يكن لها مسؤول
+  // (أنهاها سند) أو كان المشرف المسؤول محذوفاً، نعيدها لقائمة التذاكر المفتوحة حتى يستلمها أحد.
   let routedTo = 'assignee';
   if (!t.assignedSupervisorId) {
     updates.status = SUPPORT_TICKET_STATUS.OPEN;
@@ -644,15 +643,8 @@ export const studentConfirmNotSolved = async (ticketId) => {
     } catch (e) { /* نعتبره غير معروف */ }
 
     if (assigneeRole === 'system_manager') {
-      // المدير هو من أنهاها → تعود لقائمة تذاكر المدير المفتوحة
-      Object.assign(updates, {
-        status: SUPPORT_TICKET_STATUS.OPEN,
-        requiresManager: true,
-        assignedSupervisorId: null,
-        assignedSupervisorName: null,
-        assignedAt: null
-      });
-      routedTo = 'manager';
+      // المدير هو من أنهاها: تبقى معه في "تذاكري النشطة" (يصله إشعار)
+      routedTo = 'assignee';
     } else if (assigneeRole !== 'supervisor') {
       // المشرف المسؤول لم يعد موجوداً → تعود لقائمة المشرفين المفتوحة
       Object.assign(updates, {

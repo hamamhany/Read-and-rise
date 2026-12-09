@@ -27,7 +27,7 @@ import {
   onSnapshot, serverTimestamp
 } from 'firebase/firestore';
 import { db } from '../../firebase';
-import { SUPPORT_RATING_CATEGORIES, MESSAGE_REQUEST_TYPES } from '../../constants';
+import { SUPPORT_RATING_CATEGORIES, MESSAGE_REQUEST_TYPES, SUPPORT_TICKET_STATUS } from '../../constants';
 import { createMessageRequest } from '../../services/messageRequests';
 import SupportChat from '../common/SupportChat';
 import { RichText } from '../common/ChatParts';
@@ -74,7 +74,11 @@ const ManagerSupportReviewsSection = ({ user }) => {
     const q = query(
       collection(db, 'supportTickets'),
       where('assignedSupervisorId', '==', user.id),
-      where('status', 'in', ['IN_PROGRESS', 'SUPERVISOR_ENDED', 'AWAITING_RATING']),
+      where('status', 'in', [
+        SUPPORT_TICKET_STATUS.IN_PROGRESS,
+        SUPPORT_TICKET_STATUS.SUPERVISOR_ENDED,
+        SUPPORT_TICKET_STATUS.AWAITING_RATING
+      ]),
       orderBy('updatedAt', 'desc'),
       limit(20)
     );
