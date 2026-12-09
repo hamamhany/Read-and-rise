@@ -1,14 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import packageJson from './package.json';
+import packageJson from './package.json'; // يقرأ الرقم المحدث من هنا
 
 export default defineConfig({
   base: './',
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt', // إيقاف التحديث القسري، سيظهر تنبيه فقط
+      registerType: 'prompt', // إيقاف التحديث القسري
       includeAssets: ['icons/icon-192x192.png', 'icons/icon-512x512.png'],
       manifest: {
         id: '/',

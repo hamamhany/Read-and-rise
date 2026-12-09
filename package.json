@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node -e \"const fs=require('fs');const p=require('./package.json');const v=p.version.split('.');v[2]=Number(v[2])+1;p.version=v.join('.');fs.writeFileSync('./package.json',JSON.stringify(p,null,2));console.log('تم تحديث الإصدار إلى:',p.version)\"",
     "build": "vite build",
     "preview": "vite preview"
   },
