@@ -41,7 +41,10 @@ export const firebaseApp = app;
 
 let dbInstance;
 try {
-  dbInstance = initializeFirestore(app, { localCache: memoryLocalCache() });
+  dbInstance = initializeFirestore(app, { 
+  localCache: memoryLocalCache(),
+  experimentalForceLongPolling: true 
+});
 } catch (e) {
   dbInstance = getFirestore(app);
 }
