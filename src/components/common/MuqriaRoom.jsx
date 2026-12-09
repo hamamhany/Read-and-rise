@@ -2,11 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import toast from 'react-hot-toast';
 import { JITSI_DOMAIN } from '../../constants';
-import { muqriaStatus, muqriaEnd, muqriaPing } from '../../services/liveSessions';
+import {
+  muqriaStatus, muqriaEnd, muqriaPing, muqriaHeartbeat, muqriaLeft, muqriaLeftKeepalive
+} from '../../services/liveSessions';
 import { LuInfo } from 'react-icons/lu';
 
-const STATUS_POLL_MS = 6000;     // الطالب يتحقق كل 6 ثوانٍ هل انتهت المقرئة
+const STATUS_POLL_MS = 15000;    // الطالب يتحقق كل 15 ثانية هل انتهت المقرئة
 const PING_MS = 25000;          // المسؤول يثبت حضوره كل 25 ثانية
+const HEARTBEAT_MS = 60000;     // الطالب يثبت حضوره كل دقيقة (لحذف الغرفة الفارغة)
 
 const TOOLBAR_BUTTONS = [
   'camera', 'chat', 'closedcaptions', 'desktop', 'filmstrip', 'fullscreen', 'hangup',
@@ -48,6 +51,13 @@ const MuqriaRoom = ({ data, onClose }) => {
   onCloseRef.current = onClose;
   const moderator = !!data.moderator;
 
+  // إعلام السيرفر بأني غادرت: إن كنت آخر واحد تُحذف المقرئة بكل بياناتها
+  const notifyLeftRef = useRef(() => {});
+  notifyLeftRef.current = () => {
+    if (moderator) muqriaPing(data.muqriaId, true).catch(() => {});
+    else if (data.pid) muqriaLeft(data.muqriaId, data.pid).catch(() => {});
+  };
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [askEnd, setAskEnd] = useState(false);
@@ -57,6 +67,7 @@ const MuqriaRoom = ({ data, onClose }) => {
     let statusTimer = null;
     let loadingTimer = null;
     let pingTimer = null;
+    let hbTimer = null;
 
     const shutdown = () => {
       if (apiRef.current) {
@@ -65,11 +76,17 @@ const MuqriaRoom = ({ data, onClose }) => {
       }
     };
 
+    const onPageHide = () => {
+      if (!closingRef.current && data.pid) muqriaLeftKeepalive(data.muqriaId, data.pid);
+    };
+
     const closeRoom = (msg) => {
       if (closingRef.current) return;
       closingRef.current = true;
       if (statusTimer) clearInterval(statusTimer);
       if (pingTimer) clearInterval(pingTimer);
+      if (hbTimer) clearInterval(hbTimer);
+      notifyLeftRef.current();
       shutdown();
       if (msg) toast(msg, { icon: <LuInfo />, duration: 5000 });
       if (onCloseRef.current) onCloseRef.current();
@@ -166,6 +183,17 @@ const MuqriaRoom = ({ data, onClose }) => {
           pingTimer = setInterval(beat, PING_MS);
         }
 
+        // الطالب: نبضة حضور كل دقيقة + إعلام السيرفر عند إغلاق التبويب فجأة
+        if (!moderator && data.pid) {
+          hbTimer = setInterval(async () => {
+            try {
+              const r = await muqriaHeartbeat(data.muqriaId, data.pid);
+              if (r && r.active === false) closeRoom('انتهت المقرئة.');
+            } catch (e) { /* ignore */ }
+          }, HEARTBEAT_MS);
+          window.addEventListener('pagehide', onPageHide);
+        }
+
         // لو أنهى المسؤول المقرئة يخرج الجميع تلقائياً
         statusTimer = setInterval(async () => {
           try {
@@ -185,7 +213,9 @@ const MuqriaRoom = ({ data, onClose }) => {
       disposed = true;
       if (statusTimer) clearInterval(statusTimer);
       if (pingTimer) clearInterval(pingTimer);
+      if (hbTimer) clearInterval(hbTimer);
       if (loadingTimer) clearTimeout(loadingTimer);
+      window.removeEventListener('pagehide', onPageHide);
       shutdown();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -211,8 +241,8 @@ const MuqriaRoom = ({ data, onClose }) => {
 
   const handleLeaveOnly = () => {
     closingRef.current = true;
-    // نُعلم السيرفر أنني غادرت (حتى لا يدخل طلاب جدد بدون وجودي)
-    muqriaPing(data.muqriaId, true).catch(() => {});
+    // نُعلم السيرفر أنني غادرت (إن كنت آخر واحد تُحذف بيانات المقرئة)
+    notifyLeftRef.current();
     if (onCloseRef.current) onCloseRef.current();
   };
 

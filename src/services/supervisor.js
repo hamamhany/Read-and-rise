@@ -33,7 +33,7 @@ export const createSupervisorAccount = async (
   age,
   phone,
   createdBy,
-  permissions = { reports: true, resets: true, support: true },
+  permissions = { reports: true, resets: true, support: true, registrations: true },
   classVisibility = CLASS_VISIBILITY.ALL
 ) => {
   if (!name || !name.trim()) throw new Error('الاسم مطلوب');
@@ -73,7 +73,8 @@ export const createSupervisorAccount = async (
     permissions: {
       reports: permissions.reports !== false,
       resets: permissions.resets !== false,
-      support: permissions.support !== false
+      support: permissions.support !== false,
+      registrations: permissions.registrations !== false
     },
     classVisibility: classVisibility || CLASS_VISIBILITY.ALL,
     isFrozen: false,

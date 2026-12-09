@@ -133,3 +133,16 @@ export const muqriaPing = (muqriaId, leaving = false) => callLiveApi('muqria-pin
 // بدون تسجيل دخول (المشارك يدخل برمز من 8 أرقام + اسمه)
 export const muqriaGuestJoin = (code, name) => callGuestApi('muqria-guest-join', { code, name });
 export const muqriaStatus = (muqriaId) => callGuestApi('muqria-status', { muqriaId });
+export const muqriaHeartbeat = (muqriaId, pid) => callGuestApi('muqria-hb', { muqriaId, pid });
+export const muqriaLeft = (muqriaId, pid) => callGuestApi('muqria-left', { muqriaId, pid });
+// عند إغلاق التبويب: طلب يكمل حتى بعد إغلاق الصفحة
+export const muqriaLeftKeepalive = (muqriaId, pid) => {
+  try {
+    fetch('/api/jitsi-token', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'muqria-left', muqriaId, pid })
+    }).catch(() => {});
+  } catch (e) { /* ignore */ }
+};

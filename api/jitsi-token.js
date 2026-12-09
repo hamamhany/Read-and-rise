@@ -25,6 +25,7 @@ import admin from 'firebase-admin';
 import crypto from 'crypto';
 import { applyCors, clientIp, rateLimit, sendError, cleanDisplayText, safeEqual, toLatinDigits } from '../lib/security.js';
 import { dispatchNotification } from '../lib/push.js';
+import { deleteMuqria, deleteMuqriaIfEmpty } from '../lib/muqria.js';
 
 if (!admin.apps.length) {
   try {
@@ -776,7 +777,9 @@ async function actionMuqriaJoin(db, req, body) {
   const avatar = getAvatarUrl(req, profile.role);
   const user = { id: profileDoc.id, name: displayNameOf(profile), moderator: true, affiliation: 'owner' };
   if (avatar) user.avatar = avatar;
-  await snap.ref.update({ responsibleJoinedMs: Date.now(), responsiblePingMs: Date.now() });
+  const nowJoin = Date.now();
+  await snap.ref.update({ responsibleJoinedMs: nowJoin, responsiblePingMs: nowJoin, everJoinedMs: m.everJoinedMs || nowJoin });
+  await snap.ref.collection('p').doc(profileDoc.id).set({ lastSeenMs: nowJoin, kind: 'moderator' });
 
   return {
     ok: true,
@@ -804,7 +807,16 @@ async function actionMuqriaPing(db, req, body) {
   const m = snap.data();
   if (m.responsibleId !== profileDoc.id) throw fail(403, 'forbidden', 'غير مسموح');
   if (!muqriaIsLive(m)) return { ok: true, active: false };
-  await ref.update({ responsiblePingMs: body.leaving ? 0 : Date.now() });
+  const nowPing = Date.now();
+  if (body.leaving) {
+    await ref.update({ responsiblePingMs: 0 });
+    await ref.collection('p').doc(profileDoc.id).delete().catch(() => {});
+    // إذا لم يبقَ أحد بعد بدء المقرئة تُحذف كل بياناتها
+    const gone = await deleteMuqriaIfEmpty(db, ref, { ...m, responsiblePingMs: 0 }, nowPing);
+    return { ok: true, active: !gone };
+  }
+  await ref.update({ responsiblePingMs: nowPing });
+  await ref.collection('p').doc(profileDoc.id).set({ lastSeenMs: nowPing, kind: 'moderator' });
   return { ok: true, active: true };
 }
 
@@ -818,9 +830,8 @@ async function actionMuqriaEnd(db, req, body) {
   const m = snap.data();
   const allowed = m.responsibleId === profileDoc.id || m.createdById === profileDoc.id || profile.role === 'system_manager';
   if (!allowed) throw fail(403, 'forbidden', 'غير مسموح');
-  if (m.status !== 'ended') {
-    await ref.update({ status: 'ended', endedAtMs: Date.now(), responsiblePingMs: 0 });
-  }
+  // إنهاء المقرئة = حذف كل ما يخصها من السيرفر
+  await deleteMuqria(db, ref);
   return { ok: true, ended: true };
 }
 
@@ -868,9 +879,13 @@ async function actionMuqriaGuestJoin(db, req, body) {
   };
   if (avatar) user.avatar = avatar;
 
+  await doc.ref.collection('p').doc(user.id).set({ lastSeenMs: now, kind: 'guest' });
+  if (!m.everJoinedMs) await doc.ref.update({ everJoinedMs: now }).catch(() => {});
+
   return {
     ok: true,
     waiting: false,
+    pid: user.id,
     jwt: signRoomJwt(m.roomName, user),
     name: rawName,
     roomName: m.roomName,
@@ -879,6 +894,40 @@ async function actionMuqriaGuestJoin(db, req, body) {
     muqriaId: doc.id,
     isMuqria: true
   };
+}
+
+
+// نبضة المشارك (كل ~60 ثانية): تثبت أنه ما زال داخل الغرفة + تُخبره إن انتهت المقرئة
+async function actionMuqriaHeartbeat(db, req, body) {
+  await limitGuest(db, req, 'mqhb', 600, 600);
+  const { muqriaId, pid } = body;
+  if (!validClassId(muqriaId) || typeof pid !== 'string' || !/^mq-[a-f0-9]{12}$/.test(pid)) {
+    throw fail(400, 'bad-request', 'مطلوب');
+  }
+  const ref = db.collection(MUQRIA_COLLECTION).doc(muqriaId);
+  const pRef = ref.collection('p').doc(pid);
+  const pSnap = await pRef.get();
+  if (!pSnap.exists) return { ok: true, active: false };
+  await pRef.update({ lastSeenMs: Date.now() });
+  return { ok: true, active: true };
+}
+
+// المشارك غادر: نحذف حضوره، وإذا كان آخر واحد تُحذف المقرئة بكل بياناتها
+async function actionMuqriaLeft(db, req, body) {
+  await limitGuest(db, req, 'mqleft', 600, 600);
+  const { muqriaId, pid } = body;
+  if (!validClassId(muqriaId) || typeof pid !== 'string' || !/^mq-[a-f0-9]{12}$/.test(pid)) {
+    throw fail(400, 'bad-request', 'مطلوب');
+  }
+  const ref = db.collection(MUQRIA_COLLECTION).doc(muqriaId);
+  const pRef = ref.collection('p').doc(pid);
+  const pSnap = await pRef.get();
+  if (!pSnap.exists) return { ok: true, deleted: false };  // لا نقبل إلا من دخل فعلاً
+  await pRef.delete();
+  const snap = await ref.get();
+  if (!snap.exists) return { ok: true, deleted: true };
+  const gone = await deleteMuqriaIfEmpty(db, ref, snap.data());
+  return { ok: true, deleted: gone };
 }
 
 async function actionMuqriaStatus(db, req, body) {
@@ -925,6 +974,8 @@ export default async function handler(req, res) {
       case 'muqria-end': result = await actionMuqriaEnd(db, req, body); break;
       case 'muqria-guest-join': result = await actionMuqriaGuestJoin(db, req, body); break;
       case 'muqria-status': result = await actionMuqriaStatus(db, req, body); break;
+      case 'muqria-hb': result = await actionMuqriaHeartbeat(db, req, body); break;
+      case 'muqria-left': result = await actionMuqriaLeft(db, req, body); break;
       default: throw fail(400, 'bad-action', 'إجراء غير معروف');
     }
     return res.status(200).json(result);

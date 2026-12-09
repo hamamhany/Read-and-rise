@@ -82,7 +82,6 @@ export const createSupportTicket = async (data) => {
   };
 
   const ref = await addDoc(collection(db, SUPPORT_TICKETS_COLLECTION), ticket);
-  notifyEvent('support-created', { ticketId: ref.id });
   return ref.id;
 };
 

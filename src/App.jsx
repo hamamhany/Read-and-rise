@@ -29,6 +29,22 @@ import PerfModeSwitch from './components/common/PerfModeSwitch';
 import EffectsLayer from './components/common/EffectsLayer';
 import { installToastConfetti } from './utils/confetti';
 
+// ===== إسكات رسائل لوحة التحكم (Console) في النسخة المنشورة =====
+// لإظهارها عند الحاجة (للمطوّر فقط): أضف ?debug=1 لرابط الموقع وتُحفظ في المتصفح، ولإيقافها ?debug=0
+if (typeof window !== 'undefined' && import.meta.env.PROD) {
+  try {
+    const dbg = new URLSearchParams(window.location.search).get('debug');
+    if (dbg === '1') localStorage.setItem('rr_debug', '1');
+    if (dbg === '0') localStorage.removeItem('rr_debug');
+    if (localStorage.getItem('rr_debug') !== '1') {
+      const noop = () => {};
+      ['log', 'info', 'debug', 'warn', 'error', 'trace'].forEach((k) => { console[k] = noop; });
+      window.addEventListener('unhandledrejection', (e) => e.preventDefault());
+      window.addEventListener('error', (e) => e.preventDefault());
+    }
+  } catch (e) { /* ignore */ }
+}
+
 // ---------- مزامنة سجل الدور مع السيرفر (جلسات الدخول القديمة) ----------
 const ensureRoleSync = async (firebaseUser) => {
   try {

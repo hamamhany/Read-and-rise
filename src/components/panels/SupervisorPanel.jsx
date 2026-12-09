@@ -258,7 +258,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
   const [showMuqriaCreate, setShowMuqriaCreate] = useState(false);
   const [showTeachersManager, setShowTeachersManager] = useState(false);
 
-  const [permissions, setPermissions] = useState({ reports: true, resets: true, support: true });
+  const [permissions, setPermissions] = useState({ reports: true, resets: true, support: true, registrations: true });
   const [counts, setCounts] = useState({ reports: 0, resets: 0, support: 0 });
   const [hasReportsForMe, setHasReportsForMe] = useState(false);
 
@@ -267,7 +267,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
       const snap = await getDoc(doc(db, 'profiles', user.id));
       if (snap.exists()) {
         const data = snap.data();
-        if (data.permissions) setPermissions({ reports: true, resets: true, support: true, ...data.permissions });
+        if (data.permissions) setPermissions({ reports: true, resets: true, support: true, registrations: true, ...data.permissions });
         setClassVisibility(data.classVisibility || 'all');
       }
     };
@@ -845,7 +845,7 @@ const SupervisorPanel = ({ user, onLogout }) => {
           </div>
         </div>
 
-        <RegistrationRequestsSection gender={user.gender} />
+        {permissions.registrations !== false && <RegistrationRequestsSection gender={user.gender} />}
 
         {permissions.reports && hasReportsForMe && <ReportsReviewSection user={user} />}
         <ReviewVotingSection user={user} />

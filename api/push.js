@@ -14,6 +14,8 @@ import admin from 'firebase-admin';
 import {
   dispatchNotification, processQueue, cleanQueue, claimOnce
 } from '../lib/push.js';
+import { deleteMuqria, hasFreshParticipants, EMPTY_GRACE_MS } from '../lib/muqria.js';
+import { cleanupEndedExams } from '../lib/maintenance.js';
 import {
   applyCors, sendError, httpError, getCaller, isCronAuthorized, rateLimit, cleanDisplayText, isSafeDocId
 } from '../lib/security.js';
@@ -48,7 +50,7 @@ const short = (s, n = 80) => cleanDisplayText(s, n);
 
 /* ====================== المجدوِل ====================== */
 async function runTick(db) {
-  const out = { queue: null, muqria: { reminded: 0, started: 0, ended: 0 }, cleaned: 0 };
+  const out = { queue: null, muqria: { reminded: 0, started: 0, ended: 0 }, exams: null, cleaned: 0 };
 
   // 1) إكمال الطوابير الكبيرة
   try { out.queue = await processQueue(db, 5000); } catch (e) { console.warn('processQueue failed:', e.message); }
@@ -61,10 +63,20 @@ async function runTick(db) {
       const m = d.data();
       const startAt = m.startAtMs || 0;
 
+      // انتهت المدة القصوى → نحذف كل ما يخصها
       if (now > startAt + MUQRIA_MAX_MS) {
-        await d.ref.update({ status: 'ended', endedAtMs: now });
+        await deleteMuqria(db, d.ref);
         out.muqria.ended++;
         continue;
+      }
+
+      // بدأت ودخلها أحد ثم فرغت (خرج الجميع دون إنهاء) → نحذف كل ما يخصها
+      if (now >= startAt && m.everJoinedMs && now - m.everJoinedMs > EMPTY_GRACE_MS) {
+        if (!(await hasFreshParticipants(d.ref, now))) {
+          await deleteMuqria(db, d.ref);
+          out.muqria.ended++;
+          continue;
+        }
       }
 
       if (now >= startAt) {
@@ -91,9 +103,15 @@ async function runTick(db) {
         }
       }
     }
+    // مقرئات قديمة بحالة "منتهية" (من نسخة سابقة) → تُحذف
+    const old = await db.collection('muqriat').where('status', '==', 'ended').limit(50).get();
+    for (const d of old.docs) { await deleteMuqria(db, d.ref); out.muqria.ended++; }
   } catch (e) { console.warn('muqria tick failed:', e.message); }
 
-  // 3) تنظيف
+  // 3) حذف الاختبارات المنتهية بكل نتائجها (كل 30 دقيقة)
+  try { out.exams = await cleanupEndedExams(db); } catch (e) { console.warn('exam cleanup failed:', e.message); }
+
+  // 4) تنظيف
   try { out.cleaned = await cleanQueue(db); } catch (e) { /* ignore */ }
   return out;
 }
@@ -161,18 +179,9 @@ async function eventExamSubmitted(db, me, body) {
   return { ok: true };
 }
 
-async function eventSupportCreated(db, me, body) {
-  const tSnap = await getDocOrFail(db, 'supportTickets', body.ticketId);
-  const t = tSnap.data();
-  if (t.studentId !== me.id && t.studentId !== me.uid) throw httpError(403, 'forbidden', 'غير مصرح');
-  if (!(await claimOnce(db, tSnap.ref, 'pushCreatedMs'))) return { ok: true, duplicate: true };
-  const first = (t.messages && t.messages[0] && t.messages[0].text) || '';
-  await dispatchNotification(db, { audience: 'supervisors' }, {
-    title: 'تذكرة دعم فني جديدة',
-    body: `${short(t.studentName, 40)}: ${short(first, 90)}`,
-    type: 'support_new', tag: `support-new-${tSnap.id}`
-  }, { inApp: false });
-  return { ok: true };
+async function eventSupportCreated() {
+  // لا نرسل إشعاراً لكل المشرفين عند فتح تذكرة جديدة؛ الإشعارات تصل للمشرف الذي يستلمها فقط.
+  return { ok: true, skipped: true };
 }
 
 async function eventSupportClaimed(db, me, body) {
@@ -206,6 +215,13 @@ async function eventSupportMessage(db, me, body) {
   if (fromStaff && !fromStudent) { toId = t.studentId; title = 'رد جديد من الدعم الفني'; }
   else if (fromStudent) { toId = t.assignedSupervisorId; title = 'رسالة جديدة من الطالب'; }
   if (!toId) return { ok: true, skipped: true };
+
+  // رسالة الطالب تصل للمشرف فقط إذا كان الدعم الفني ضمن صلاحياته
+  if (fromStudent) {
+    const supSnap = await db.collection('profiles').doc(toId).get();
+    const sup = supSnap.exists ? supSnap.data() : null;
+    if (!sup || (sup.permissions && sup.permissions.support === false)) return { ok: true, skipped: true };
+  }
 
   // رسالة واحدة كل 20 ثانية لكل تذكرة واتجاه (حتى لا نغرق الهاتف)
   if (await rateLimit(db, `supmsg_${tSnap.id}_${fromStaff ? 's' : 'u'}`, 1, 20)) return { ok: true, throttled: true };
