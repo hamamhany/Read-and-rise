@@ -6,7 +6,7 @@
 //        المعلم/المشرف/المدير يرسل إشعاراً (مثل السابق) — الآن على دفعات.
 //  2) POST { event: "...", ... }
 //        أحداث يتحقق منها السيرفر بنفسه (تعمل حتى لو كان المرسِل طالباً):
-//        exam-created | exam-submitted | support-created | support-claimed | support-message
+//        exam-created | exam-submitted | exam-delete | support-claimed | support-message
 //  3) GET/POST ?tick=1  (مع x-cron-secret أو Authorization: Bearer CRON_SECRET)
 //        المجدوِل: يكمل الطوابير الكبيرة + تذكيرات المقرئات + تنظيف.
 // ============================================================
@@ -15,7 +15,6 @@ import {
   dispatchNotification, processQueue, cleanQueue, claimOnce
 } from '../lib/push.js';
 import { deleteMuqria, hasFreshParticipants, EMPTY_GRACE_MS } from '../lib/muqria.js';
-import { cleanupEndedExams } from '../lib/maintenance.js';
 import {
   applyCors, sendError, httpError, getCaller, isCronAuthorized, rateLimit, cleanDisplayText, isSafeDocId
 } from '../lib/security.js';
@@ -50,7 +49,7 @@ const short = (s, n = 80) => cleanDisplayText(s, n);
 
 /* ====================== المجدوِل ====================== */
 async function runTick(db) {
-  const out = { queue: null, muqria: { reminded: 0, started: 0, ended: 0 }, exams: null, cleaned: 0 };
+  const out = { queue: null, muqria: { reminded: 0, started: 0, ended: 0 }, cleaned: 0 };
 
   // 1) إكمال الطوابير الكبيرة
   try { out.queue = await processQueue(db, 5000); } catch (e) { console.warn('processQueue failed:', e.message); }
@@ -108,10 +107,7 @@ async function runTick(db) {
     for (const d of old.docs) { await deleteMuqria(db, d.ref); out.muqria.ended++; }
   } catch (e) { console.warn('muqria tick failed:', e.message); }
 
-  // 3) حذف الاختبارات المنتهية بكل نتائجها (كل 30 دقيقة)
-  try { out.exams = await cleanupEndedExams(db); } catch (e) { console.warn('exam cleanup failed:', e.message); }
-
-  // 4) تنظيف
+  // 3) تنظيف
   try { out.cleaned = await cleanQueue(db); } catch (e) { /* ignore */ }
   return out;
 }
@@ -234,7 +230,53 @@ async function eventSupportMessage(db, me, body) {
   return { ok: true };
 }
 
+async function eventExamDelete(db, me, body) {
+  if (!isSafeDocId(body.examId)) throw httpError(400, 'bad-request', 'معرّف غير صالح');
+  const examId = body.examId;
+  const ref = db.collection('exams').doc(examId);
+  const snap = await ref.get();
+  const isStaff = ['teacher', 'supervisor', 'system_manager'].includes(me.role);
+  if (!isStaff) throw httpError(403, 'forbidden', 'غير مصرح');
+  if (snap.exists) {
+    const exam = snap.data();
+    const owner = exam.teacherId === me.id || exam.teacherId === me.uid;
+    if (!owner && me.role === 'teacher') throw httpError(403, 'forbidden', 'ليس اختبارك');
+  }
+
+  const delAll = async (docs) => {
+    for (let i = 0; i < docs.length; i += 400) {
+      const batch = db.batch();
+      docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
+  };
+  const out = { results: 0, notifications: 0 };
+
+  // 1) كل نتائج الطلاب وإجاباتهم
+  const res = await db.collection('examResults').where('examId', '==', examId).get();
+  await delAll(res.docs);
+  out.results = res.size;
+
+  // 2) كل الإشعارات المخزنة المرتبطة بهذا الاختبار (عند الطلاب والمدير)
+  try {
+    for (let round = 0; round < 25; round++) {
+      const n = await db.collectionGroup('userNotifications').where('relatedId', '==', examId).limit(400).get();
+      if (n.empty) break;
+      await delAll(n.docs);
+      out.notifications += n.size;
+      if (n.size < 400) break;
+    }
+  } catch (e) {
+    console.warn('exam notifications cleanup skipped:', e.message);
+  }
+
+  // 3) الاختبار نفسه
+  if (snap.exists) await ref.delete();
+  return { ok: true, ...out };
+}
+
 const EVENTS = {
+  'exam-delete': eventExamDelete,
   'exam-created': eventExamCreated,
   'exam-submitted': eventExamSubmitted,
   'support-created': eventSupportCreated,

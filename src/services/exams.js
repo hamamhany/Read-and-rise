@@ -63,6 +63,10 @@ export const updateExam = async (examId, examData) => {
 };
 
 export const deleteExam = async (examId) => {
+  // الحذف الكامل من السيرفر (النتائج + الإجابات + الإشعارات المرتبطة + الاختبار)
+  if (await notifyEvent('exam-delete', { examId })) return;
+
+  // احتياط: إن تعذّر الاتصال بالسيرفر نحذف النتائج والاختبار من المتصفح كما كان سابقاً
   const resultsSnap = await getDocs(
     query(collection(db, 'examResults'), where('examId', '==', examId))
   );
