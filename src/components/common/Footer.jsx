@@ -17,7 +17,7 @@ const SOCIAL_LINKS = [
   {
     key: 'telegram',
     label: 'تيليجرام',
-    href: 'https://tr.ee/g45mWM5_uK',
+    href: 'https://t.me/+n_dg0FSQdPZmNjBk',
     Icon: FaTelegramPlane
   },
   {
