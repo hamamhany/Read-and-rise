@@ -1,14 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import packageJson from './package.json'; // استيراد ملف package.json لقراءة الإصدار
+import packageJson from './package.json';
 
 export default defineConfig({
   base: './',
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt', // إيقاف التحديث القسري، سيظهر تنبيه فقط
       includeAssets: ['icons/icon-192x192.png', 'icons/icon-512x512.png'],
       manifest: {
         id: '/',
@@ -78,7 +78,6 @@ export default defineConfig({
       }
     }
   },
-  // إضافة رقم الإصدار وتاريخ البناء
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(packageJson.version),
     'import.meta.env.VITE_BUILD_DATE': JSON.stringify(new Date().toLocaleDateString('ar-EG'))
