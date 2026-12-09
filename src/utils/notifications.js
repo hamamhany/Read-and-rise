@@ -246,3 +246,46 @@ export const describeLessonTime = (lt) => {
   if (lt.type === 'monthly') return `يوم ${lt.monthDay} من كل شهر الساعة ${at}`;
   return `كل يوم ${DAY_AR[lt.day] || lt.day || ''} الساعة ${at}`;
 };
+
+
+// =========================================================
+// رسائل المعلم للطالب (عامة / إنذار / تنبيه / نتيجة تعديل بيانات):
+// تُرسل على واتساب بعد اعتماد المدير، وهنا نرسل للطالب إشعاراً على جهازه أيضاً.
+// (لا نرسل أبداً رسائل فيها كلمات مرور أو بيانات دخول)
+// =========================================================
+export const pushTeacherMessageToStudent = (request) => {
+  try {
+    if (!request || request.targetType !== 'student' || !request.targetId) return;
+    const from = request.requestedByName ? `من ${request.requestedByName}: ` : '';
+    const p = request.payload || {};
+    let title = '';
+    let body = '';
+    switch (request.type) {
+      case 'general':
+        title = p.subject || 'رسالة من معلمك';
+        body = `${from}${p.body || ''}`;
+        break;
+      case 'warning':
+        title = 'إنذار من معلمك';
+        body = `${from}${p.description || ''}`;
+        break;
+      case 'notice':
+        title = 'تنبيه من معلمك';
+        body = `${from}${p.description || ''}`;
+        break;
+      case 'data_update_approval':
+        title = 'تمت الموافقة على تعديل بياناتك';
+        body = 'تم اعتماد طلب تعديل بياناتك.';
+        break;
+      case 'data_update_rejection':
+        title = 'تم رفض طلب تعديل بياناتك';
+        body = p.reason ? `السبب: ${p.reason}` : 'تم رفض طلب تعديل بياناتك.';
+        break;
+      default:
+        return;
+    }
+    sendPush({ userIds: [request.targetId] }, { title, body: String(body).slice(0, 300), type: `teacher_${request.type}` });
+  } catch (e) {
+    console.warn('pushTeacherMessageToStudent failed:', e.message);
+  }
+};

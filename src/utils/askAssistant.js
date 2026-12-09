@@ -1,6 +1,5 @@
 // src/utils/askAssistant.js
 import { useSyncExternalStore } from 'react';
-import { sendTicketMessage, requestTicketEnd, logSecurityIncident, markAiHandedOff } from '../services/support';
 import { auth } from '../services/firebaseAuth';
 
 // الخادم يتحقق من هوية المستخدم قبل استدعاء الذكاء الاصطناعي
@@ -52,11 +51,7 @@ export const buildAiHistory = (messages = [], studentId) =>
 export async function askAssistant({
   ticketId,
   message,
-  history = [],
-  userRole = 'student',
   suppressEndTag = false,
-  userName = '',
-  userGender = '',
 }) {
   const key = `${ticketId}|${(message || '').slice(0, 60)}`;
   if (inFlight.has(key)) return;
@@ -64,50 +59,20 @@ export async function askAssistant({
 
   changePending(ticketId, +1);
   try {
-    const response = await fetch('/api/gemini', {
+    // السيرفر هو من يسأل الذكاء الاصطناعي ويحفظ الرد ويرسل إشعاراً للطالب،
+    // فيكتمل الرد حتى لو أغلق الطالب الصفحة بعد إرسال رسالته.
+    const response = await fetch('/api/push', {
       method: 'POST',
+      keepalive: true,
       headers: await authHeaders(),
-      body: JSON.stringify({ message, history, userRole, suppressEndTag, userName, userGender }),
+      body: JSON.stringify({ event: 'support-ai-reply', ticketId, suppressEndTag }),
     });
 
-    const raw = await response.text();
-    let data = null;
-    try { data = JSON.parse(raw); } catch { /* الرد مش JSON */ }
-
-    if (!response.ok || !data?.text) {
-      throw new Error(
-        data
-          ? `${data.error || 'خطأ'}${data.details ? ' — ' + data.details : ''}`
-          : `HTTP ${response.status}`
-      );
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(data?.error || `HTTP ${response.status}`);
     }
-
-    await sendTicketMessage(ticketId, AI_SENDER, data.text);
-
-    //  سند حوّل المحادثة لقسم الإشراف: نسجّل ذلك فلا يرد سند بعدها إطلاقاً
-    if (data.handoff) {
-      try {
-        await markAiHandedOff(ticketId);
-      } catch (e) {
-        console.warn('AI handoff mark failed:', e);
-      }
-    }
-
-    if (data.endRequested && !data.handoff) {
-      try {
-        await requestTicketEnd(ticketId, AI_SENDER.name, { aiEnd: true });
-      } catch (e) {
-        console.warn('AI end-request failed:', e);
-      }
-    }
-
-    if (data.impersonationDetected) {
-      try {
-        await logSecurityIncident(ticketId, userRole, message);
-      } catch (e) {
-        console.warn('Security log failed:', e);
-      }
-    }
+    // data.skipped = سبب عدم الرد (مثلاً: المساعد متوقف، أو حوّل المحادثة للمشرف) — ليس خطأ
   } finally {
     inFlight.delete(key);
     changePending(ticketId, -1);

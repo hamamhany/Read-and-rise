@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { auth } from '../../services/firebaseAuth';
 import { requestNotificationPermission, setupOnMessageListener, ensurePushRegistration, showDeviceNotification } from '../../utils/pushNotifications';
+import { pushTeacherMessageToStudent } from '../../utils/notifications';
 import { messaging } from '../../firebase';
 import {
   MESSAGE_REQUEST_TYPE_LABELS, MESSAGE_REQUEST_STATUS, MESSAGE_REQUEST_TYPES,
@@ -695,6 +696,7 @@ const SystemManagerPanel = ({ user, onLogout }) => {
     setProcessingAction(true);
     try {
       await executeRequestAction(request);
+      pushTeacherMessageToStudent(request); // إشعار على جهاز الطالب
       await deleteMessageRequest(request.id);
       toast.success('تم تنفيذ الإجراء وحذف الطلب نهائياً');
       setOpenRequestModal(null);

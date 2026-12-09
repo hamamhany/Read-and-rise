@@ -14,6 +14,7 @@ import admin from 'firebase-admin';
 import {
   dispatchNotification, processQueue, cleanQueue, claimOnce
 } from '../lib/push.js';
+import { runAiReply } from '../lib/aiReply.js';
 import { deleteMuqria, hasFreshParticipants, EMPTY_GRACE_MS } from '../lib/muqria.js';
 import {
   applyCors, sendError, httpError, getCaller, isCronAuthorized, rateLimit, cleanDisplayText, isSafeDocId
@@ -275,7 +276,21 @@ async function eventExamDelete(db, me, body) {
   return { ok: true, ...out };
 }
 
+async function eventSupportAiReply(db, me, body) {
+  const tSnap = await getDocOrFail(db, 'supportTickets', body.ticketId);
+  const t = tSnap.data();
+  // فقط صاحب التذكرة يطلب رد سند
+  if (t.studentId !== me.id && t.studentId !== me.uid) throw httpError(403, 'forbidden', 'غير مصرح');
+  // رسالة النظام (بعد رفض الطالب إغلاق التذكرة) نصها ثابت من السيرفر ولا نقبله من المتصفح
+  const systemMessage = body.suppressEndTag === true
+    ? '[رسالة نظام] الطالب رفض إغلاق التذكرة التي طلبتَ إغلاقها ويريد متابعة المساعدة. اكتب له رسالة قصيرة تعتذر فيها بلطف وتسأله عمّا يحتاجه بالتحديد ليتابع معه.'
+    : null;
+  const r = await runAiReply(db, tSnap.id, { systemMessage });
+  return { ok: true, ...r };
+}
+
 const EVENTS = {
+  'support-ai-reply': eventSupportAiReply,
   'exam-delete': eventExamDelete,
   'exam-created': eventExamCreated,
   'exam-submitted': eventExamSubmitted,

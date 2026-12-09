@@ -167,6 +167,9 @@ export const showDeviceNotification = (payload) => {
     const body = String(d.body || n.body || '').trim();
     if (!title && !body) return false;
 
+    // رد سند يظهر داخل المحادثة نفسها؛ لا حاجة لإشعار نظام والطالب يشاهد الصفحة
+    if (d.type === 'support_ai_reply' && document.visibilityState === 'visible') return true;
+
     const options = {
       body: [title, body].filter(Boolean).join('\n'),
       icon: ICON,

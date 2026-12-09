@@ -1,6 +1,7 @@
 // api/cron-support-fallback.js
 import admin from 'firebase-admin';
 import { isCronAuthorized } from '../lib/security.js';
+import { dispatchNotification } from '../lib/push.js';
 
 if (!admin.apps.length) {
   const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
@@ -146,6 +147,19 @@ export default async function handler(req, res) {
         unreadForStudent: false,
         unreadForSupervisor: true,
       });
+
+      // إشعار على جهاز الطالب برد سند
+      if (ticket.studentId) {
+        try {
+          await dispatchNotification(db, { userIds: [ticket.studentId] }, {
+            title: 'رد جديد من المساعد الذكي سند',
+            body: String(aiText).replace(/\s+/g, ' ').slice(0, 140),
+            type: 'support_ai_reply', tag: `support-${doc.id}`, relatedId: doc.id,
+          }, { inApp: false, budgetMs: 3000 });
+        } catch (e) {
+          console.warn('cron AI reply notification failed:', e.message);
+        }
+      }
 
       if (handoff) {
         try {
