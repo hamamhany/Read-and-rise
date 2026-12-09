@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import {
   FaTimes, FaPlus, FaSearch, FaTrashAlt, FaSpinner,
-  FaUserShield, FaPhone, FaUser, FaChevronLeft, FaChevronRight
+  FaUserShield, FaPhone, FaUser, FaChevronLeft, FaChevronRight, FaUserCog
 } from 'react-icons/fa';
 import { db } from '../../firebase';
 import {
@@ -15,6 +15,7 @@ import { deleteUserCompletely } from '../../services/accountDeletion';
 import { sanitizeInput, arabicToEnglishNumber } from '../../utils/helpers';
 import { CLASS_VISIBILITY } from '../../constants';
 import { useConfirm } from '../common/ConfirmContext';
+import SupervisorPermissionsModal from './SupervisorPermissionsModal';
 
 const PAGE_SIZE = 20;
 
@@ -36,7 +37,8 @@ const SupervisorsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
   const [newAge, setNewAge] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newClassVisibility, setNewClassVisibility] = useState(CLASS_VISIBILITY.ALL);
-  const [permissions, setPermissions] = useState({ reports: true, resets: true, support: true });
+  const [permissions, setPermissions] = useState({ reports: true, resets: true, support: true, registrations: true });
+  const [editingPerms, setEditingPerms] = useState(null); // المشرف الذي تُعدَّل صلاحياته
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -320,6 +322,10 @@ const SupervisorsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
                     <input type="checkbox" checked={permissions.support} onChange={e => setPermissions({...permissions, support: e.target.checked})} className="w-4 h-4 accent-indigo-500" />
                     الدعم الفني
                   </label>
+                  <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                    <input type="checkbox" checked={permissions.registrations} onChange={e => setPermissions({...permissions, registrations: e.target.checked})} className="w-4 h-4 accent-indigo-500" />
+                    الموافقة على تسجيل الطلاب
+                  </label>
                 </div>
               </div>
 
@@ -360,14 +366,23 @@ const SupervisorsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
                       {s.permissions?.reports && <span className="text-xs text-green-400 bg-green-500/10 px-2 py-0.5 rounded">بلاغات</span>}
                       {s.permissions?.resets && <span className="text-xs text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded">استعادة</span>}
                       {s.permissions?.support && <span className="text-xs text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded">دعم</span>}
+                      {s.permissions?.registrations !== false && <span className="text-xs text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded">تسجيل الطلاب</span>}
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleDelete(s)}
-                    className="inline-flex items-center gap-1 whitespace-nowrap text-xs bg-red-500/20 hover:bg-red-500/30 text-red-300 px-3 py-1.5 rounded-lg"
-                  >
-                    <FaTrashAlt /> حذف
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setEditingPerms(s)}
+                      className="inline-flex items-center gap-1 whitespace-nowrap text-xs bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 px-3 py-1.5 rounded-lg"
+                    >
+                      <FaUserCog /> تعديل الصلاحيات
+                    </button>
+                    <button
+                      onClick={() => handleDelete(s)}
+                      className="inline-flex items-center gap-1 whitespace-nowrap text-xs bg-red-500/20 hover:bg-red-500/30 text-red-300 px-3 py-1.5 rounded-lg"
+                    >
+                      <FaTrashAlt /> حذف
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -395,6 +410,17 @@ const SupervisorsManagerModal = ({ isOpen, onClose, user, onCountChange }) => {
           </div>
         )}
       </div>
+
+      {editingPerms && (
+        <SupervisorPermissionsModal
+          supervisor={editingPerms}
+          onClose={() => setEditingPerms(null)}
+          onSaved={(id, perms) => {
+            setList(prev => prev.map(x => (x.id === id ? { ...x, permissions: perms } : x)));
+            setEditingPerms(null);
+          }}
+        />
+      )}
     </div>
   );
 };

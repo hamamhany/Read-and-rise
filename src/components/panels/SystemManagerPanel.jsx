@@ -49,7 +49,6 @@ import SystemManagerReviewsSection from './SystemManagerReviewsSection';
 import ManagerSupportReviewsSection from './ManagerSupportReviewsSection';
 import RequestTrackerSection from './RequestTrackerSection';
 import SupervisorsManagerModal from './SupervisorsManagerModal';
-import SupervisorPermissionsModal from './SupervisorPermissionsModal';
 import StudentsManagerModal from './StudentsManagerModal';
 import BlacklistModal from './BlacklistModal';
 import SectionsManagerModal from './SectionsManagerModal';
@@ -299,7 +298,6 @@ const SystemManagerPanel = ({ user, onLogout }) => {
   const [requestFilter, setRequestFilter] = useState('pending');
 
   const [showSupervisorsModal, setShowSupervisorsModal] = useState(false);
-  const [showPermissionsModal, setShowPermissionsModal] = useState(false);
   const [showStudentsModal, setShowStudentsModal] = useState(false);
   const [showBlacklistModal, setShowBlacklistModal] = useState(false);
   const [showSectionsModal, setShowSectionsModal] = useState(false);
@@ -1018,16 +1016,6 @@ const SystemManagerPanel = ({ user, onLogout }) => {
             </div>
           </button>
 
-          <button onClick={() => setShowPermissionsModal(true)} className="bg-amber-50 dark:bg-gradient-to-br dark:from-amber-900/40 dark:to-orange-900/20 p-5 rounded-2xl border border-amber-200 dark:border-amber-500/30 hover:border-amber-400 dark:hover:border-amber-400/60 text-right shadow-lg transition-colors">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-lg"><FaUserShield className="text-white text-xl" /></div>
-                <div><p className="text-slate-900 dark:text-white font-bold">تعديل صلاحيات المشرفين</p><p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">التسجيل · الدعم · البلاغات · كلمات المرور</p></div>
-              </div>
-              <FaChevronLeft className="text-amber-600 dark:text-amber-300" />
-            </div>
-          </button>
-
           <button onClick={() => setShowStudentsModal(true)} className="bg-blue-50 dark:bg-gradient-to-br dark:from-blue-900/40 dark:to-cyan-900/20 p-5 rounded-2xl border border-blue-200 dark:border-blue-500/30 hover:border-blue-400 dark:hover:border-blue-400/60 text-right shadow-lg transition-colors">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1351,7 +1339,6 @@ const SystemManagerPanel = ({ user, onLogout }) => {
         </div>
       )}
 
-      <SupervisorPermissionsModal isOpen={showPermissionsModal} onClose={() => setShowPermissionsModal(false)} />
       <SupervisorsManagerModal isOpen={showSupervisorsModal} onClose={() => setShowSupervisorsModal(false)} user={user} onCountChange={setSupervisorsCount} />
       <StudentsManagerModal isOpen={showStudentsModal} onClose={() => setShowStudentsModal(false)} user={user} onCountChange={setStudentsCount} />
       <SectionsManagerModal isOpen={showSectionsModal} onClose={() => setShowSectionsModal(false)} user={user} onCountChange={setSectionsCount} mode="manager" />
