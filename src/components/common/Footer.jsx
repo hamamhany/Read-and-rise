@@ -1,5 +1,6 @@
 import React from 'react';
-import { FaFacebookF, FaYoutube, FaTelegramPlane, FaWhatsapp } from 'react-icons/fa';
+import { FaFacebookF, FaYoutube, FaTelegramPlane, FaWhatsapp, FaSyncAlt } from 'react-icons/fa';
+import { useRegisterSW } from 'virtual:pwa-register/react';
 
 const SOCIAL_LINKS = [
   {
@@ -29,6 +30,19 @@ const SOCIAL_LINKS = [
 ];
 
 const Footer = () => {
+  // هذا الخطاف يخبرنا إذا كان هناك تحديث جديد للموقع
+  const {
+    needRefresh: [needRefresh, setNeedRefresh],
+    updateServiceWorker,
+  } = useRegisterSW({
+    onRegistered(r) {
+      // فحص التحديثات كل ساعة تلقائياً
+      r && setInterval(() => r.update(), 60 * 60 * 1000);
+    },
+  });
+
+  const close = () => setNeedRefresh(false);
+
   return (
     <footer className="rr-footer" dir="rtl">
       <div className="rr-footer-inner">
@@ -64,8 +78,35 @@ const Footer = () => {
         </div>
       </div>
 
-      <div className="rr-footer-copy">
+      <div className="rr-footer-copy" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
         <span>© {new Date().getFullYear()} اقرأ وارتق — جميع الحقوق محفوظة</span>
+        
+        {/* عرض الإصدار والتاريخ */}
+        <span style={{ opacity: 0.6, fontSize: '0.7rem' }}>
+          الإصدار: v{import.meta.env.VITE_APP_VERSION} | تاريخ البناء: {import.meta.env.VITE_BUILD_DATE}
+        </span>
+        
+        {/* زر التحديث يظهر فقط إذا كان هناك نسخة جديدة */}
+        {needRefresh && (
+          <button 
+            onClick={() => updateServiceWorker(true)} 
+            style={{
+              background: 'var(--ds-btn-from)',
+              color: 'var(--ds-btn-ink)',
+              border: 'none',
+              padding: '4px 12px',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              fontSize: '0.8rem',
+              marginTop: '4px'
+            }}
+          >
+            <FaSyncAlt /> تحديث متوفر - اضغط لإعادة التحميل
+          </button>
+        )}
       </div>
     </footer>
   );
