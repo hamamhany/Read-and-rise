@@ -252,8 +252,16 @@ const App = () => {
     return () => unsubscribe();
   }, []);
 
+  // التذييل يظهر في كل الشاشات (الدخول، التسجيل، الحساب المجمّد...) لا في لوحات المستخدم فقط
+  const withFooter = (node) => (
+    <div className="rr-page-shell">
+      <div className="rr-page-content">{node}</div>
+      <Footer />
+    </div>
+  );
+
   const renderContent = () => {
-    if (isPublicRegister) return <RegisterPage />;
+    if (isPublicRegister) return withFooter(<RegisterPage />);
 
     if (loading) {
       return (
@@ -272,7 +280,7 @@ const App = () => {
     }
 
     if (pendingUserForComplete) {
-      return (
+      return withFooter(
         <CompleteProfile
           user={pendingUserForComplete}
           onSuccess={handleCompleteProfileSuccess}
@@ -282,11 +290,11 @@ const App = () => {
     }
 
     if (frozenUser) {
-      return <FrozenAccount user={frozenUser} onLogout={handleLogout} />;
+      return withFooter(<FrozenAccount user={frozenUser} onLogout={handleLogout} />);
     }
 
     if (!user) {
-      return (
+      return withFooter(
         <Login
           onLogin={handleLogin}
           onFrozen={handleFrozen}

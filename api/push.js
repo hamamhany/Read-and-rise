@@ -285,7 +285,20 @@ async function eventSupportAiReply(db, me, body) {
   const systemMessage = body.suppressEndTag === true
     ? '[رسالة نظام] الطالب رفض إغلاق التذكرة التي طلبتَ إغلاقها ويريد متابعة المساعدة. اكتب له رسالة قصيرة تعتذر فيها بلطف وتسأله عمّا يحتاجه بالتحديد ليتابع معه.'
     : null;
-  const r = await runAiReply(db, tSnap.id, { systemMessage });
+  // عند الإرسال: يصل هذا الطلب مع طلب حفظ الرسالة في نفس اللحظة، فننتظر (حتى 6 ثوانٍ) ظهور رسالة الطالب
+  if (typeof body.afterText === 'string' && body.afterText.trim()) {
+    const want = body.afterText.trim();
+    let landed = false;
+    for (let i = 0; i < 15 && !landed; i++) {
+      const cur = (await tSnap.ref.get()).data() || {};
+      const arr = Array.isArray(cur.messages) ? cur.messages : [];
+      const last = arr[arr.length - 1];
+      landed = !!last && last.senderId === cur.studentId && String(last.text || '').trim() === want;
+      if (!landed) await new Promise((r) => setTimeout(r, 400));
+    }
+    if (!landed) return { ok: true, skipped: 'message-not-found' };
+  }
+  const r = await runAiReply(db, tSnap.id, { systemMessage, onlyIfUnassigned: body.onlyIfUnassigned === true });
   return { ok: true, ...r };
 }
 
@@ -315,7 +328,140 @@ async function eventSupportNotSolved(db, me, body) {
   return { ok: true };
 }
 
+// ---- حذف تذكرة من السيرفر + إنقاص عدّاد تذاكر المشرف ----
+async function deleteTicketServer(db, ref) {
+  let supervisorId = null;
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    supervisorId = snap.data().assignedSupervisorId || null;
+    tx.delete(ref);
+  });
+  if (supervisorId) {
+    const supRef = db.collection('profiles').doc(supervisorId);
+    await db.runTransaction(async (tx) => {
+      const s = await tx.get(supRef);
+      if (s.exists) tx.update(supRef, { activeTicketCount: Math.max(0, (s.data().activeTicketCount || 0) - 1) });
+    }).catch((e) => console.warn('decrement active count failed:', e.message));
+  }
+}
+
+// ---- إرسال رسالة في التذكرة (يعمل حتى لو أغلق المستخدم الصفحة مباشرة بعد الإرسال) ----
+async function eventSupportSend(db, me, body) {
+  const tSnap = await getDocOrFail(db, 'supportTickets', body.ticketId);
+  const t = tSnap.data();
+  const isOwner = t.studentId === me.id || t.studentId === me.uid;
+  const isStaff = ['supervisor', 'system_manager'].includes(me.role);
+  if (!isOwner && !isStaff) throw httpError(403, 'forbidden', 'غير مصرح');
+
+  const text = String(body.text || '').trim().slice(0, 3000);
+  if (!text) throw httpError(400, 'bad-request', 'الرسالة فارغة');
+  if (t.status === 'supervisor_ended') throw httpError(409, 'paused', 'الدردشة متوقفة بانتظار قرار صاحب التذكرة');
+  if (t.status === 'reported') throw httpError(409, 'reported', 'المحادثة محوّلة إلى قسم المراجعة — لا يمكن إرسال رسائل');
+
+  const message = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    senderId: me.id,
+    senderName: me.name,
+    senderRole: me.role,
+    text,
+    createdAt: new Date().toISOString()
+  };
+  const updates = {
+    messages: admin.firestore.FieldValue.arrayUnion(message),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    lastMessage: text,
+    unreadForStudent: isStaff,
+    unreadForSupervisor: !isStaff
+  };
+  const dr = t.deleteRequest;
+  if (dr && ['pending', 'both_approved'].includes(dr.status)) {
+    updates.deleteRequest = {
+      ...dr,
+      status: 'cancelled',
+      cancelledAt: admin.firestore.FieldValue.serverTimestamp(),
+      cancelledReason: 'رسالة جديدة أثناء طلب الحذف'
+    };
+  }
+  await tSnap.ref.update(updates);
+
+  // إشعار الطرف الآخر
+  try { await eventSupportMessage(db, me, { ticketId: tSnap.id }); } catch (e) { console.warn('support send notify failed:', e.message); }
+  return { ok: true, messageId: message.id };
+}
+
+// ---- تقييم الطالب للتذكرة: كل الكتابات (التذكرة + إحصاءات المشرف + الحذف عند 5 نجوم) من السيرفر ----
+async function eventSupportRate(db, me, body) {
+  const tSnap = await getDocOrFail(db, 'supportTickets', body.ticketId);
+  const t = tSnap.data();
+  if (t.studentId !== me.id && t.studentId !== me.uid) throw httpError(403, 'forbidden', 'غير مصرح');
+
+  const rating = Number(body.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw httpError(400, 'bad-request', 'التقييم غير صالح');
+  if (t.rating || ['rated_full', 'rated_low', 'reported'].includes(t.status)) {
+    return { ok: true, duplicate: true, status: t.status };
+  }
+
+  const isFull = rating === 5;
+  const status = isFull ? 'rated_full' : 'rated_low';
+  const hadHuman = !!t.assignedSupervisorId;
+  const ratedAgainstAi = !isFull && !hadHuman;
+
+  await tSnap.ref.update({
+    rating,
+    ratingCategory: body.category ? cleanDisplayText(body.category, 60) : null,
+    ratingReason: body.reason ? cleanDisplayText(body.reason, 1000) : null,
+    ratedAt: admin.firestore.FieldValue.serverTimestamp(),
+    status,
+    closedAt: isFull ? admin.firestore.FieldValue.serverTimestamp() : null,
+    ratedAgainstAi,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+
+  // تقييم المشرف البشري
+  if (!ratedAgainstAi && t.assignedSupervisorId) {
+    const supRef = db.collection('profiles').doc(t.assignedSupervisorId);
+    await db.runTransaction(async (tx) => {
+      const s = await tx.get(supRef);
+      if (!s.exists) return;
+      const d = s.data();
+      const count = d.ratingCount || 0;
+      const avg = d.ratingAverage || 0;
+      const newCount = count + 1;
+      tx.update(supRef, {
+        ratingCount: newCount,
+        ratingAverage: Math.round((((avg * count) + rating) / newCount) * 100) / 100
+      });
+    }).catch((e) => console.warn('supervisor rating update failed:', e.message));
+  }
+
+  // 5 نجوم: تُحذف التذكرة (التقييم السلبي يبقى للمدير)
+  if (isFull) await deleteTicketServer(db, tSnap.ref);
+  return { ok: true, status };
+}
+
+// ---- حذف تذكرة (فقط في الحالات المسموحة: المدير، أو موافقة الطرفين على الحذف، أو تقييم 5 نجوم من صاحبها) ----
+async function eventSupportDelete(db, me, body) {
+  if (!isSafeDocId(body.ticketId)) throw httpError(400, 'bad-request', 'معرّف غير صالح');
+  const ref = db.collection('supportTickets').doc(body.ticketId);
+  const snap = await ref.get();
+  if (!snap.exists) return { ok: true, deleted: false };
+  const t = snap.data();
+  const isOwner = t.studentId === me.id || t.studentId === me.uid;
+  const isStaff = ['supervisor', 'system_manager'].includes(me.role);
+  const allowed =
+    me.role === 'system_manager' ||
+    (isOwner && t.rating === 5) ||
+    (t.deleteRequest && t.deleteRequest.status === 'both_approved' && (isOwner || isStaff));
+  if (!allowed) throw httpError(403, 'forbidden', 'غير مصرح بحذف هذه التذكرة');
+  await deleteTicketServer(db, ref);
+  return { ok: true, deleted: true };
+}
+
 const EVENTS = {
+  'support-send': eventSupportSend,
+  'support-rate': eventSupportRate,
+  'support-delete': eventSupportDelete,
   'support-not-solved': eventSupportNotSolved,
   'support-ai-reply': eventSupportAiReply,
   'exam-delete': eventExamDelete,
@@ -347,7 +493,12 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
     const { profileDoc, profile } = await getCaller(req, db);
-    const me = { id: profileDoc.id, uid: profile.uid, role: profile.role };
+    const me = {
+      id: profileDoc.id,
+      uid: profile.uid,
+      role: profile.role,
+      name: profile.name || profile.nickname || profile.username || 'مستخدم'
+    };
 
     // ---- أحداث يتحقق منها السيرفر ----
     if (body.event) {

@@ -14,7 +14,7 @@ import {
   DELETE_REQUEST_STATUS,
   SUPPORT_REPORT_REASONS
 } from '../constants';
-import { notifyEvent } from '../utils/sendPush';
+import { notifyEvent, callPushEvent } from '../utils/sendPush';
 
 const AI_MAX_END_REQUESTS = 2;
 const AI_END_COOLDOWN_MS = 5 * 60 * 1000;
@@ -273,6 +273,23 @@ export const claimTicket = async (ticketId, supervisorId, supervisorName, manage
 };
 
 export const sendTicketMessage = async (ticketId, sender, text) => {
+  const senderIsStaff = ['supervisor', 'system_manager'].includes(sender.role);
+  try {
+    // الإرسال عبر السيرفر فوراً: يكتمل حتى لو أغلق المستخدم الصفحة بعد الإرسال مباشرة
+    const sending = callPushEvent('support-send', { ticketId, text }, { keepalive: true });
+    if (!senderIsStaff) {
+      // طلب رد سند يخرج بنفس اللحظة (السيرفر ينتظر وصول الرسالة ثم يرد إن لم يستلم التذكرة مشرف)
+      callPushEvent('support-ai-reply', { ticketId, afterText: text, onlyIfUnassigned: true }, { keepalive: true })
+        .catch(() => {});
+    }
+    await sending;
+    return;
+  } catch (e) {
+    // رفض منطقي من السيرفر (الدردشة متوقفة، محوّلة للمراجعة...) → نعرضه كما هو
+    if (e && e.status && e.status >= 400 && e.status < 500) throw e;
+    // مشكلة شبكة/سيرفر → نرجع للطريقة القديمة من المتصفح
+  }
+
   const ticketRef = doc(db, SUPPORT_TICKETS_COLLECTION, ticketId);
   const ticketSnap = await getDoc(ticketRef);
   if (!ticketSnap.exists()) throw new Error('التذكرة غير موجودة');
@@ -665,53 +682,15 @@ export const studentConfirmNotSolved = async (ticketId) => {
 };
 
 export const submitRating = async (ticketId, rating, ratingCategory, ratingReason) => {
-  const ticketRef = doc(db, SUPPORT_TICKETS_COLLECTION, ticketId);
-  const snap = await getDoc(ticketRef);
-  if (!snap.exists()) throw new Error('التذكرة غير موجودة');
-  const data = snap.data();
-
-  const isFull = rating === 5;
-  const newStatus = isFull ? SUPPORT_TICKET_STATUS.RATED_FULL : SUPPORT_TICKET_STATUS.RATED_LOW;
-
-  //  الشكوى ضد سند = تقييم سلبي بدون مشرف بشري
-  const hadHumanSupervisor = !!(data.assignedSupervisorId);
-  const ratedAgainstAi = !isFull && !hadHumanSupervisor;
-
-  await updateDoc(ticketRef, {
+  // كل الكتابات (التذكرة + تقييم المشرف + الحذف عند 5 نجوم) تتم من السيرفر،
+  // لأن الطالب لا يملك صلاحية تعديل ملف المشرف أو حذف التذكرة.
+  const data = await callPushEvent('support-rate', {
+    ticketId,
     rating,
-    ratingCategory: ratingCategory || null,
-    ratingReason: ratingReason || null,
-    ratedAt: serverTimestamp(),
-    status: newStatus,
-    closedAt: isFull ? serverTimestamp() : null,
-    ratedAgainstAi,
-    updatedAt: serverTimestamp()
+    category: ratingCategory || null,
+    reason: ratingReason || null
   });
-
-  // تحديث تقييم المشرف فقط لو كان مشرف بشري
-  if (!ratedAgainstAi && data.assignedSupervisorId) {
-    const supRef = doc(db, 'profiles', data.assignedSupervisorId);
-    const supSnap = await getDoc(supRef);
-    if (supSnap.exists()) {
-      const sup = supSnap.data();
-      const count = sup.ratingCount || 0;
-      const avg = sup.ratingAverage || 0;
-      const newCount = count + 1;
-      const newAvg = ((avg * count) + rating) / newCount;
-      await updateDoc(supRef, {
-        ratingCount: newCount,
-        ratingAverage: Math.round(newAvg * 100) / 100
-      });
-    }
-  }
-
-  //  الحذف التلقائي فقط للـ 5 نجوم. التقييم السلبي (سواء سند أو مشرف) يبقى للمدير يراجعه.
-  if (isFull) {
-    try { await deleteTicketPermanently(ticketId); }
-    catch (e) { console.warn('auto-delete after full rating failed:', e); }
-  }
-
-  return newStatus;
+  return data.status;
 };
 
 export const managerDecide = async (ticketId, decision, managerReason) => {
@@ -759,6 +738,12 @@ export const managerDecide = async (ticketId, decision, managerReason) => {
 };
 
 export const deleteTicketPermanently = async (ticketId) => {
+  // الحذف من السيرفر (يسمح به فقط: المدير، أو موافقة الطرفين، أو تقييم 5 نجوم)
+  try {
+    const r = await callPushEvent('support-delete', { ticketId });
+    if (r && r.ok) return;
+  } catch (e) { /* نجرّب الطريقة القديمة */ }
+
   const ref = doc(db, SUPPORT_TICKETS_COLLECTION, ticketId);
   let supervisorId = null;
 

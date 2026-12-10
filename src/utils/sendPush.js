@@ -53,3 +53,26 @@ export const notifyEvent = async (event, payload = {}) => {
   }
   return false;
 };
+
+/**
+ * استدعاء حدث على السيرفر وإرجاع ردّه (يرمي خطأً برسالة عربية إن رفضه السيرفر).
+ * keepalive: يكمل الطلب حتى لو أغلق المستخدم الصفحة مباشرة.
+ */
+export const callPushEvent = async (event, payload = {}, { keepalive = false } = {}) => {
+  const user = auth.currentUser;
+  if (!user) throw new Error('يجب تسجيل الدخول أولاً');
+  const idToken = await user.getIdToken();
+  const res = await fetch('/api/push', {
+    method: 'POST',
+    keepalive,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ event, ...payload })
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = new Error((data && data.error) || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return data || {};
+};
