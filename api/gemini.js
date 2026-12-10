@@ -1,8 +1,8 @@
-import { GoogleGenAI } from '@google/genai';
 import admin from 'firebase-admin';
 import {
   applyCors, getCaller, isCronAuthorized, rateLimit, httpError, cleanDisplayText
 } from '../lib/security.js';
+import { generateWithFallback, hasAnyProvider, isQuotaError } from '../lib/aiRouter.js';
 
 export const config = {
   maxDuration: 60,
@@ -44,7 +44,7 @@ async function logMessage(model, status, attempts = 1) {
     const now = new Date();
     const dateStr = now.toISOString().slice(0, 10);
     const minuteOfDay = now.getUTCHours() * 60 + now.getUTCMinutes();
-    const safeModel = String(model).replace(/[.\s/]/g, '_');
+    const safeModel = String(model).replace(/[^A-Za-z0-9_-]/g, '_');
     const ref = db.collection('aiUsage').doc(dateStr);
 
     await db.runTransaction(async (tx) => {
@@ -95,18 +95,6 @@ async function logMessage(model, status, attempts = 1) {
     console.warn('logMessage failed:', e.message);
   }
 }
-
-const MODELS = [
-  'gemini-3.8-flash',
-  'gemini-4-hydrogen',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
-  'gemini-3-flash-preview',
-  'gemini-2.5-flash-lite',
-  'gemma-4-31b-it',
-  'gemma-4-26b-a4b-it',
-];
 
 const TIME_BUDGET_MS = 45000;
 
@@ -228,7 +216,7 @@ ${PLATFORM_KNOWLEDGE}
 `;
 };
 
-const buildContents = (history, message) => {
+const buildMessages = (history, message) => {
   const raw = [
     ...(Array.isArray(history) ? history.slice(-12) : []),
     { role: 'user', text: message },
@@ -241,9 +229,9 @@ const buildContents = (history, message) => {
     const role = item?.role === 'model' ? 'model' : 'user';
     const last = out[out.length - 1];
     if (last && last.role === role) {
-      last.parts[0].text += '\n' + text;
+      last.text += '\n' + text;
     } else {
-      out.push({ role, parts: [{ text }] });
+      out.push({ role, text });
     }
   }
 
@@ -261,12 +249,6 @@ const stripTags = (raw) =>
     .replace(/\[IMPERSONATION_DETECTED\]/g, '')
     .replace(/\[HANDOFF_TO_SUPERVISION\]/g, '')
     .trim();
-
-const isQuotaError = (err) => {
-  const status = Number(err?.status);
-  const msg = String(err?.message || '');
-  return status === 429 || /429|quota|RESOURCE_EXHAUSTED|rate/i.test(msg);
-};
 
 // =========================================================
 // ✅ وضع المراجعة الآلية للإعلانات (moderation)
@@ -304,6 +286,14 @@ safe تكون false إن وُجدت إساءة. languageOk تكون false إن �
 إن كنت متردداً، اجعل القيمة false مع سبب واضح، فالقرار النهائي للمدير.
 `;
 
+const parseModeration = (text) => {
+  const cleaned = String(text).replace(/```json|```/g, '').trim();
+  const m = cleaned.match(/\{[\s\S]*\}/);
+  const parsed = JSON.parse(m ? m[0] : cleaned);
+  if (!parsed || typeof parsed !== 'object' || !('safe' in parsed)) throw new Error('bad moderation shape');
+  return parsed;
+};
+
 async function handleModeration(req, res, body) {
   const title = String(body?.title || '').trim().slice(0, 500);
   const content = String(body?.body || '').trim().slice(0, 10000);
@@ -312,60 +302,43 @@ async function handleModeration(req, res, body) {
     return res.status(400).json({ error: 'النص المطلوب مراجعته فارغ' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!hasAnyProvider()) {
     return res.status(500).json({ error: 'الخدمة غير مهيأة' });
   }
 
-  const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 15000 } });
   const promptText = `العنوان: ${title}\n\nالمحتوى:\n${content}`;
-  const startedAt = Date.now();
-  let attempts = 0;
 
-  for (const model of MODELS) {
-    if (Date.now() - startedAt > TIME_BUDGET_MS) break;
-    attempts++;
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: [{ role: 'user', parts: [{ text: promptText }] }],
-        config: {
-          systemInstruction: MODERATION_SYSTEM,
-          temperature: 0,
-          responseMimeType: 'application/json',
-        },
-      });
+  try {
+    const result = await generateWithFallback({
+      system: MODERATION_SYSTEM,
+      messages: [{ role: 'user', text: promptText }],
+      temperature: 0,
+      json: true,
+      budgetMs: TIME_BUDGET_MS,
+      accept: parseModeration,
+    });
 
-      if (response.text) {
-        const cleaned = String(response.text).replace(/```json|```/g, '').trim();
-        try {
-          const parsed = JSON.parse(cleaned);
-          const abusive = parsed.safe !== true;
-          const languageOk = parsed.languageOk !== false;
-          const reasons = [
-            abusive ? String(parsed.reason || 'اشتباه في المحتوى') : '',
-            !languageOk ? 'ملاحظات لغوية: ' + String(parsed.languageIssues || 'أخطاء لغوية') : '',
-          ].filter(Boolean).join(' | ');
+    const parsed = result.parsed;
+    const abusive = parsed.safe !== true;
+    const languageOk = parsed.languageOk !== false;
+    const reasons = [
+      abusive ? String(parsed.reason || 'اشتباه في المحتوى') : '',
+      !languageOk ? 'ملاحظات لغوية: ' + String(parsed.languageIssues || 'أخطاء لغوية') : '',
+    ].filter(Boolean).join(' | ');
 
-          logMessage(model, 'success', attempts).catch(() => {});
-          return res.status(200).json({
-            safe: !abusive && languageOk,
-            abusive,
-            languageOk,
-            reason: reasons.slice(0, 500),
-            confidence: Number(parsed.confidence) || 0,
-          });
-        } catch (parseErr) {
-          console.warn('Moderation JSON parse failed:', parseErr.message, cleaned.slice(0, 200));
-        }
-      }
-    } catch (err) {
-      console.warn(`Moderation model ${model} failed:`, err.message);
-    }
+    logMessage(result.label, 'success', result.attempts).catch(() => {});
+    return res.status(200).json({
+      safe: !abusive && languageOk,
+      abusive,
+      languageOk,
+      reason: reasons.slice(0, 500),
+      confidence: Number(parsed.confidence) || 0,
+    });
+  } catch (err) {
+    console.warn('Moderation failed on all providers:', err && err.message);
+    logMessage('all_providers', isQuotaError(err) ? 'quota' : 'error', (err && err.attempts) || 1).catch(() => {});
+    return res.status(500).json({ error: 'فشل الاتصال بالمراجعة الآلية' });
   }
-
-  logMessage(MODELS[0], 'error', attempts).catch(() => {});
-  return res.status(500).json({ error: 'فشل الاتصال بالمراجعة الآلية' });
 }
 
 const STAFF_ROLES = ['teacher', 'supervisor', 'system_manager'];
@@ -435,58 +408,40 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Message is required' });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
+    if (!hasAnyProvider()) {
       return res.status(500).json({ error: 'الخدمة غير مهيأة' });
     }
 
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: { timeout: 15000 },
-    });
-
-    const contents = buildContents(history, message);
+    const messages = buildMessages(history, message);
     const systemInstruction = buildSystemInstruction(userRole, suppressEndTag, userName, userGender);
-    const startedAt = Date.now();
 
-    let attempts = 0;
-    let lastError;
-    let isQuotaFailure = false;
-
-    for (const model of MODELS) {
-      if (Date.now() - startedAt > TIME_BUDGET_MS) break;
-      attempts++;
-      try {
-        const response = await ai.models.generateContent({
-          model,
-          contents,
-          config: { systemInstruction, temperature: 0.3 },
-        });
-        if (response.text) {
-          const rawText = response.text;
-          const handoff = rawText.includes(TAG_HANDOFF);
-          const endRequested = !suppressEndTag && !handoff && rawText.includes(TAG_END);
-          const impersonationDetected = rawText.includes(TAG_IMPERSONATION);
-          const cleanText = stripTags(rawText);
-
-          logMessage(model, 'success', attempts).catch(() => {});
-
-          return res.status(200).json({
-            text: cleanText,
-            endRequested,
-            impersonationDetected,
-            handoff,
-          });
-        }
-        lastError = new Error('Empty response from ' + model);
-      } catch (err) {
-        lastError = err;
-        if (isQuotaError(err)) isQuotaFailure = true;
-      }
+    let result;
+    try {
+      result = await generateWithFallback({
+        system: systemInstruction,
+        messages,
+        temperature: 0.3,
+        budgetMs: TIME_BUDGET_MS,
+      });
+    } catch (err) {
+      logMessage('all_providers', isQuotaError(err) ? 'quota' : 'error', (err && err.attempts) || 1).catch(() => {});
+      throw err;
     }
 
-    logMessage(MODELS[0], isQuotaFailure ? 'quota' : 'error', attempts).catch(() => {});
-    throw lastError || new Error('All models failed');
+    const rawText = result.text;
+    const handoff = rawText.includes(TAG_HANDOFF);
+    const endRequested = !suppressEndTag && !handoff && rawText.includes(TAG_END);
+    const impersonationDetected = rawText.includes(TAG_IMPERSONATION);
+    const cleanText = stripTags(rawText);
+
+    logMessage(result.label, 'success', result.attempts).catch(() => {});
+
+    return res.status(200).json({
+      text: cleanText,
+      endRequested,
+      impersonationDetected,
+      handoff,
+    });
   } catch (error) {
     if (error && error.isHttp) {
       return res.status(error.status).json({ error: error.message, code: error.code });
