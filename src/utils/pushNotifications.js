@@ -17,7 +17,7 @@ export const requestNotificationPermission = async (userId) => {
     // تسجيل Service Worker صراحةً
     if ('serviceWorker' in navigator) {
       try {
-        await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+        await navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/firebase-cloud-messaging-push-scope' });
       } catch (swErr) {
         console.error('SW registration failed:', swErr);
       }
@@ -94,7 +94,7 @@ const registerTokenSilently = async (userId) => {
     if ('serviceWorker' in navigator) {
       try {
         await Promise.race([
-          navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' }),
+          navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/firebase-cloud-messaging-push-scope' }),
           new Promise((_, rej) => setTimeout(() => rej(new Error('SW timeout')), 5000))
         ]);
       } catch (e) { /* ignore */ }

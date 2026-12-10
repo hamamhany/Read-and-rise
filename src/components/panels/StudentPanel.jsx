@@ -128,7 +128,7 @@ const StudentPanel = ({ user, onLogout }) => {
       if ('serviceWorker' in navigator) {
         try {
           await Promise.race([
-            navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/' }),
+            navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: '/firebase-cloud-messaging-push-scope' }),
             new Promise((_, rej) => setTimeout(() => rej(new Error('SW timeout')), 5000))
           ]);
         } catch (e) { console.warn('SW register skipped:', e.message); }
