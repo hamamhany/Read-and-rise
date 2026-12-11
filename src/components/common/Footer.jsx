@@ -56,11 +56,13 @@ const Footer = () => {
           ))}
         </div>
 
-        <div className="rr-footer-whatsapp">
-          <FaWhatsapp aria-hidden="true" className="rr-footer-wa-icon" />
-          <a href="https://wa.me/962786117388" target="_blank" rel="noopener noreferrer" dir="ltr">
-            +962 7 8611 7388
-          </a>
+        <div className="rr-footer-academy">
+          <img
+            src="/images/academy-logo.png"
+            alt="أكاديمية اقرأ وارتق للتعليم والقرآن الكريم"
+            className="rr-footer-academy-logo"
+            loading="lazy"
+          />
         </div>
       </div>
 

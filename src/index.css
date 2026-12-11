@@ -1254,30 +1254,22 @@ table { max-width: 100%; }
 .rr-footer-social-telegram { background: #229ed9; }
 .rr-footer-social-whatsapp { background: #25d366; }
 
-.rr-footer-whatsapp {
+.rr-footer-academy {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(37, 211, 102, 0.1);
-  border: 1px solid rgba(37, 211, 102, 0.45);
-  color: #25d366;
-  font-weight: 700;
-  font-size: 0.95rem;
+  justify-content: center;
 }
 
-.rr-footer-whatsapp a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.rr-footer-whatsapp:hover {
-  background: rgba(37, 211, 102, 0.18);
-}
-
-.rr-footer-wa-icon {
-  font-size: 18px;
+.rr-footer-academy-logo {
+  display: block;
+  height: 56px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  /* الوضع الداكن: الشعار كحلي، فنضعه على لوح فاتح ليبقى واضحاً */
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 14px;
+  padding: 4px 14px;
 }
 
 .rr-footer-copy {
@@ -1305,13 +1297,9 @@ html.theme-light .rr-footer-logo {
   background: rgba(20, 33, 61, 0.06);
   border-color: #e4e0d3;
 }
-html.theme-light .rr-footer-whatsapp {
-  background: #e7f9ee;
-  border-color: #9fe0b5;
-  color: #0f7a37;
-}
-html.theme-light .rr-footer-whatsapp:hover {
-  background: #d6f4e1;
+html.theme-light .rr-footer-academy-logo {
+  background: transparent;
+  padding: 0;
 }
 
 /* الجوال */
