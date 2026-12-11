@@ -1,5 +1,6 @@
 // src/components/panels/ManagerSupportReviewsSection.jsx
 import React, { useState, useEffect } from 'react';
+import Portal from '../common/Portal';
 import toast from 'react-hot-toast';
 import {
   FaExclamationTriangle, FaEye, FaUser, FaHeadset, FaTimes,
@@ -643,16 +644,19 @@ const ManagerSupportReviewsSection = ({ user }) => {
       )}
 
       {openChatId && (
-        <SupportChat
+        <Portal>
+<SupportChat
           user={user}
           ticketId={openChatId}
           viewerMode="manager"
           onClose={() => setOpenChatId(null)}
         />
+</Portal>
       )}
 
       {selectedReport && (
-        <div className="fixed inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-[70] p-4" onClick={closeReportModal}>
+        <Portal>
+<div className="fixed inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-[70] p-4" onClick={closeReportModal}>
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-red-300 dark:border-red-500/30" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-red-700 dark:text-red-300 flex items-center gap-2">
@@ -732,10 +736,12 @@ const ManagerSupportReviewsSection = ({ user }) => {
             </div>
           </div>
         </div>
+</Portal>
       )}
 
       {selected && (
-        <div className="fixed inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-[70] p-4" onClick={closeModal}>
+        <Portal>
+<div className="fixed inset-0 bg-black/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center z-[70] p-4" onClick={closeModal}>
           <div className="bg-white dark:bg-gray-900 p-6 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-rose-300 dark:border-rose-500/30" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-bold text-rose-700 dark:text-rose-300">
@@ -840,6 +846,7 @@ const ManagerSupportReviewsSection = ({ user }) => {
             )}
           </div>
         </div>
+</Portal>
       )}
     </div>
   );

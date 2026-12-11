@@ -9,6 +9,7 @@ import { SUPPORT_TICKET_STATUS } from '../../constants';
 import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 import { db } from '../../firebase';
 import SupportChat from '../common/SupportChat';
+import Portal from '../common/Portal';
 import { LuFileText, LuLightbulb, LuX } from 'react-icons/lu';
 
 const SupportTicketsSection = ({ user }) => {
@@ -179,7 +180,8 @@ const SupportTicketsSection = ({ user }) => {
       )}
 
       {showExplorer && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-center justify-center p-4" onClick={() => setShowExplorer(false)}>
+        <Portal>
+<div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-[70] flex items-center justify-center p-4" onClick={() => setShowExplorer(false)}>
           <div className="bg-gray-900 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-cyan-500/30" onClick={e => e.stopPropagation()}>
 
             <div className="flex justify-between items-center p-4 border-b border-gray-700">
@@ -266,16 +268,19 @@ const SupportTicketsSection = ({ user }) => {
 
           </div>
         </div>
+</Portal>
       )}
 
       {selectedTicketId && (
-        <SupportChat
+        <Portal>
+<SupportChat
           user={user}
           ticketId={selectedTicketId}
           viewerMode="supervisor"
           fullPage
           onClose={() => setSelectedTicketId(null)}
         />
+</Portal>
       )}
     </div>
   );

@@ -2,6 +2,7 @@
 // نافذة منبثقة لتعديل صلاحيات مشرف واحد (تُفتح من زر "تعديل الصلاحيات" جنبه في إدارة المشرفين)
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
+import Portal from '../common/Portal';
 import { doc, updateDoc } from 'firebase/firestore';
 import { FaTimes, FaUserCog } from 'react-icons/fa';
 import { db } from '../../firebase';
@@ -39,7 +40,8 @@ const SupervisorPermissionsModal = ({ supervisor, onClose, onSaved }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4" onClick={onClose} dir="rtl">
+    <Portal>
+<div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4" onClick={onClose} dir="rtl">
       <div
         className="bg-gray-800 border border-gray-600 rounded-2xl w-full max-w-sm p-5 space-y-4"
         onClick={(e) => e.stopPropagation()}
@@ -79,6 +81,7 @@ const SupervisorPermissionsModal = ({ supervisor, onClose, onSaved }) => {
         <p className="text-xs text-gray-400">يظهر التغيير للمشرف بعد إعادة فتح لوحته.</p>
       </div>
     </div>
+</Portal>
   );
 };
 

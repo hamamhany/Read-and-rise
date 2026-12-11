@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import Portal from '../common/Portal';
 import { muqriaLookup, muqriaCreate, muqriaMine, muqriaEnd } from '../../services/liveSessions';
 import { formatCountdown } from '../common/MuqriaBox';
 import { useConfirm } from '../common/ConfirmContext';
@@ -142,7 +143,8 @@ const MuqriaCreateModal = ({ isOpen, onClose }) => {
   const inputCls = 'w-full bg-slate-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 text-slate-800 dark:text-white outline-none focus:border-emerald-500';
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose} dir="rtl">
+    <Portal>
+<div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose} dir="rtl">
       <div
         className="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-6 space-y-4"
         onClick={(e) => e.stopPropagation()}
@@ -251,6 +253,7 @@ const MuqriaCreateModal = ({ isOpen, onClose }) => {
         )}
       </div>
     </div>
+</Portal>
   );
 };
 
